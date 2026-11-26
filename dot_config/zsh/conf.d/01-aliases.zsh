@@ -22,6 +22,9 @@ oracle-status() {
     podman exec oracle21c lsnrctl status 2>/dev/null || true
 }
 
+# Discord (XWayland: avoids Wayland renderer reloads)
+alias discord='command discord --ozone-platform=x11'
+
 # MSSQL
 alias mssql-start='podman start mssql-scolarite'
 alias mssql-stop='podman stop mssql-scolarite'
