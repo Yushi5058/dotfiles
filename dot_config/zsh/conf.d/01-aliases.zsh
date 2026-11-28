@@ -17,6 +17,7 @@ alias oracle-sys='rlwrap podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=O
 alias oracle-start='podman start oracle21c'
 alias oracle-stop='podman stop oracle21c'
 alias oracle-logs='podman logs -f oracle21c'
+alias oracle-alert='podman exec oracle21c tail -f /opt/oracle/diag/rdbms/orclcdb/ORCLCDB/trace/alert_ORCLCDB.log'
 oracle-status() {
     podman ps --filter name=oracle21c --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
     podman exec oracle21c lsnrctl status 2>/dev/null || true
