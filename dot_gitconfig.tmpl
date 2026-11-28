@@ -59,9 +59,9 @@ gpgsign = true
     cb = checkout -b
     cm = commit -m
     cam = commit -a -m
-    ps = push
+    ps = "!b=$(git branch --show-current); git remote get-url codeberg >/dev/null 2>&1 && git --no-alias push codeberg \"$b\"; git remote get-url github >/dev/null 2>&1 && git --no-alias push github \"$b\""
     psf = push --force-with-lease
-    mirror = "!git push codeberg main && git push github main"
+    mirror = "!b=$(git branch --show-current); git remote get-url codeberg >/dev/null 2>&1 && git --no-alias push codeberg \"$b\"; git remote get-url github >/dev/null 2>&1 && git --no-alias push github \"$b\""
     pl = pull
     rb = rebase
     lg = log --oneline --graph --decorate -20
