@@ -1,0 +1,20 @@
+#!/bin/sh
+# Auto-mirror: when a repo is cloned from Codeberg, push to GitHub too.
+origin_url=$(git remote get-url origin 2>/dev/null) || exit 0
+
+case "$origin_url" in
+  *codeberg.org*) ;;
+  *) exit 0 ;;
+esac
+
+repo=$(basename "$origin_url" .git)
+
+# Add Codeberg as a push URL if missing.
+if ! git remote get-url --push origin 2>/dev/null | grep -q 'codeberg.org'; then
+  git remote set-url --add --push origin "git@codeberg.org:yushi_61/${repo}.git"
+fi
+
+# Add GitHub as a secondary push URL if missing.
+if ! git remote get-url --push origin 2>/dev/null | grep -q 'github.com'; then
+  git remote set-url --add --push origin "git@github.com:Yushi5058/${repo}.git"
+fi
