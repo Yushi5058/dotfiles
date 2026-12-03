@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Installs the weekly package-upgrade timer (systemd system unit) together with
+# its two root helpers and the narrow sudoers rule used for AUR installs.
+#
+# Chezmoi re-runs this script only when one of the hashes below changes.
+# Installed files (root-owned, never executed from $HOME):
+#   /usr/local/bin/weekly-upgrade
+#   /usr/local/bin/pacman-aur-install
+#   /etc/systemd/system/weekly-upgrade.{service,timer}
+#   /etc/systemd/system/weekly-upgrade.service.d/user.conf
+#   /etc/sudoers.d/aur-sync
+set -euo pipefail
+
+AUR_USER={{ .chezmoi.username | quote }}
+SOURCE_DIR="{{ .chezmoi.sourceDir }}"
+
+# File hashes (chezmoi uses these to detect changes):
+# weekly-upgrade.sh      {{ include "scripts/weekly-upgrade.sh" | sha256sum }}
+# pacman-aur-install.sh  {{ include "scripts/pacman-aur-install.sh" | sha256sum }}
+# weekly-upgrade.service {{ include "scripts/systemd/weekly-upgrade.service" | sha256sum }}
+# weekly-upgrade.timer   {{ include "scripts/systemd/weekly-upgrade.timer" | sha256sum }}
+
+if [[ $EUID -eq 0 ]]; then
+    SUDO=()
+elif command -v sudo >/dev/null 2>&1; then
+    # Ask once now; later calls reuse the timestamp.
+    sudo -v
+    SUDO=(sudo)
+else
+    echo "weekly-upgrade: sudo is required to install system units" >&2
+    exit 1
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+install -m 755 "$SOURCE_DIR/scripts/weekly-upgrade.sh" "$TMP/weekly-upgrade"
+install -m 755 "$SOURCE_DIR/scripts/pacman-aur-install.sh" "$TMP/pacman-aur-install"
+install -m 644 "$SOURCE_DIR/scripts/systemd/weekly-upgrade.service" "$TMP/weekly-upgrade.service"
+install -m 644 "$SOURCE_DIR/scripts/systemd/weekly-upgrade.timer" "$TMP/weekly-upgrade.timer"
+
+printf '[Service]\nEnvironment=AUR_USER=%s\n' "$AUR_USER" > "$TMP/user.conf"
+
+cat > "$TMP/aur-sync.sudoers" <<EOF
+# Managed by chezmoi (.chezmoiscripts/run_onchange_after_weekly-upgrade.sh.tmpl).
+# Lets the weekly AUR upgrade install locally built package archives without a
+# password. /usr/local/bin/pacman-aur-install accepts only 'pacman -U <pkg>'.
+$AUR_USER ALL=(root) NOPASSWD: /usr/local/bin/pacman-aur-install
+EOF
+
+"${SUDO[@]}" install -Dm755 "$TMP/weekly-upgrade"        /usr/local/bin/weekly-upgrade
+"${SUDO[@]}" install -Dm755 "$TMP/pacman-aur-install"    /usr/local/bin/pacman-aur-install
+"${SUDO[@]}" install -Dm644 "$TMP/weekly-upgrade.service" /etc/systemd/system/weekly-upgrade.service
+"${SUDO[@]}" install -Dm644 "$TMP/weekly-upgrade.timer"   /etc/systemd/system/weekly-upgrade.timer
+"${SUDO[@]}" install -Dm644 "$TMP/user.conf" \
+    /etc/systemd/system/weekly-upgrade.service.d/user.conf
+"${SUDO[@]}" install -Dm440 "$TMP/aur-sync.sudoers"       /etc/sudoers.d/aur-sync
+
+# Refuse to leave a broken sudoers file behind (would only affect this rule,
+# but visudo still validates the syntax before it is used).
+"${SUDO[@]}" visudo -cf /etc/sudoers.d/aur-sync >/dev/null
+
+"${SUDO[@]}" systemctl daemon-reload
+"${SUDO[@]}" systemctl enable weekly-upgrade.timer >/dev/null
+"${SUDO[@]}" systemctl restart weekly-upgrade.timer
+
+echo "weekly-upgrade: installed; next runs:"
+systemctl list-timers weekly-upgrade.timer --no-pager || true

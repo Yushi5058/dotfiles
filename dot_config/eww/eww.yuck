@@ -27,6 +27,12 @@
 (defpoll disk_tooltip :interval "30s"
   "df -h / | awk 'NR==2 {printf \"Used: %s\\nTotal: %s\", $3, $2}'")
 
+(defpoll update_count :interval "900s" :initial "0"
+  "~/.local/bin/update-count")
+
+(defpoll updates_tooltip :interval "900s" :initial "Checking for updates…"
+  "~/.local/bin/update-count --list")
+
 (defpoll network_ssid :interval "5s"
   "iwgetid -r 2>/dev/null || echo eth")
 
@@ -86,6 +92,13 @@
 (defwidget clock []
   (label :text time :tooltip "${calendar}" :class "clock"))
 
+(defwidget updates []
+  (button :class "updates-btn"
+          :onclick "~/.local/bin/update-count --reset; foot -e paru -Syu"
+    (label :class {update_count == "0" ? "updates idle" : "updates pending"}
+           :text "󰚰 ${update_count}"
+           :tooltip "${updates_tooltip}")))
+
 (defwidget workspaces []
   (box :class "workspaces" :orientation "h" :space-evenly false :halign "start" :spacing 2
     (for ws in workspaces
@@ -95,6 +108,7 @@
 
 (defwidget system []
   (box :class "system" :orientation "h" :space-evenly false :halign "end" :spacing 10
+    (updates)
     (label :text " ${network_signal}%" :tooltip "${network_tooltip}" :class "network")
     (label :text " ${cpu}%" :tooltip "${cpu_tooltip}" :class "cpu")
     (label :text " ${memory}%" :tooltip "${memory_tooltip}" :class "memory")

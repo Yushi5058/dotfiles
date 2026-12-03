@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the weekly package upgrade every Friday at 03:00
+
+[Timer]
+OnCalendar=Fri *-*-* 03:00:00
+# Spread start a little so we do not hit the mirrors at exactly 03:00.
+RandomizedDelaySec=20min
+AccuracySec=1min
+# Catch up after resume / boot if 03:00 was missed (lid closed, powered off).
+Persistent=true
+Unit=weekly-upgrade.service
+
+[Install]
+WantedBy=timers.target

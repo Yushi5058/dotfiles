@@ -1,0 +1,82 @@
+#!/bin/bash
+# Pending package updates for the eww bar (official repos + AUR).
+#
+#   update-count          total count, for the bar label
+#   update-count --list   per-package detail, for the tooltip
+#   update-count --reset  drop the cache (run before a manual upgrade)
+#
+# Both pollers share one cache so checkupdates/paru only run once per TTL.
+set -uo pipefail
+
+RUNDIR="${XDG_RUNTIME_DIR:-/tmp}"
+CACHE="$RUNDIR/update-count.cache"
+DETAIL="$RUNDIR/update-count.detail"
+LOCK="$RUNDIR/update-count.lock"
+TTL="${UPDATE_COUNT_TTL:-900}"
+NET_TIMEOUT="${UPDATE_COUNT_NET_TIMEOUT:-45}"
+
+mode="count"
+case "${1:-}" in
+    --list)  mode="list" ;;
+    --reset) rm -f "$CACHE" "$DETAIL"; exit 0 ;;
+esac
+
+fresh() {
+    [[ -r "$CACHE" ]] || return 1
+    local mtime now
+    mtime=$(stat -c %Y "$CACHE" 2>/dev/null) || return 1
+    now=$(date +%s)
+    (( now - mtime < TTL ))
+}
+
+refresh() {
+    local repo_out aur_out repo_n aur_n total tmp
+    tmp=$(mktemp -d "$RUNDIR/update-count.XXXXXX") || return 1
+
+    repo_out=$(timeout "$NET_TIMEOUT" checkupdates 2>/dev/null || true)
+    aur_out=$(timeout "$NET_TIMEOUT" paru -Qua 2>/dev/null || true)
+
+    repo_n=$(printf '%s' "$repo_out" | grep -c . || true)
+    aur_n=$(printf '%s' "$aur_out" | grep -c . || true)
+    total=$(( repo_n + aur_n ))
+
+    {
+        printf 'Repo updates: %s\n' "$repo_n"
+        printf 'AUR updates: %s\n' "$aur_n"
+        if (( total > 0 )); then
+            printf '\n'
+            (( repo_n == 0 )) || printf '%s\n' "$repo_out"
+            (( aur_n == 0 )) || printf '%s\n' "$aur_out"
+        else
+            printf '\nSystem is up to date.\n'
+        fi
+    } > "$tmp/detail"
+
+    printf '%s\n' "$total" > "$tmp/cache"
+    mv -f "$tmp/detail" "$DETAIL"
+    mv -f "$tmp/cache" "$CACHE"
+    rmdir "$tmp" 2>/dev/null || true
+}
+
+if ! fresh; then
+    # One poller refreshes; the other waits briefly for it instead of showing
+    # an empty tooltip, then reads the fresh cache.
+    exec 9>"$LOCK"
+    if flock -w 60 9; then
+        fresh || refresh
+    fi
+fi
+
+if [[ "$mode" == "list" ]]; then
+    if [[ -r "$DETAIL" ]]; then
+        cat "$DETAIL"
+    else
+        echo "Checking for updates…"
+    fi
+else
+    if [[ -r "$CACHE" ]]; then
+        cat "$CACHE"
+    else
+        echo 0
+    fi
+fi

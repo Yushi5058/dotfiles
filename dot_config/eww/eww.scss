@@ -59,3 +59,9 @@ window#bar {
 .volume { color: $gold; }
 .brightness { color: $gold; }
 .battery { color: $pine; }
+
+/* pending updates: muted when nothing to do, gold when action needed */
+.system button.updates-btn     { background: transparent; border: none; padding: 0; }
+.system label.updates         { color: $gold; font-weight: 600; }
+.system label.updates.idle    { color: $muted; font-weight: 400; }
+.system label.updates:hover   { color: $frost; }

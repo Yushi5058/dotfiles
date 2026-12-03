@@ -1,0 +1,13 @@
+[Unit]
+Description=Weekly full system upgrade (pacman repos + AUR)
+Documentation=file:///usr/local/bin/weekly-upgrade
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/weekly-upgrade
+# Keep the machine responsive while AUR packages compile.
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h
