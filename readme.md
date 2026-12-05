@@ -70,3 +70,4 @@ Templated files (`machine data: email, gpg key, displays`): `dot_gitconfig.tmpl`
 - [Floorp](docs/floorp.md) — prefs (profile `user.js`), extensions
 - [Network](docs/network.md) — NextDNS DoT + NetworkManager/iwd backend for impala
 - [CodeCompanion](docs/codecompanion.md) — Gemini web proxy adapter, models, keymaps
+- [Gemini proxy](docs/gemini-proxy.md) — auto-auth from Floorp, systemd service, models

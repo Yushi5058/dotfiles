@@ -3,6 +3,8 @@
 AI chat/inline in Neovim via [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim),
 talking to the local OpenAI-compatible Gemini web proxy at `http://localhost:8100/v1` —
 auth cookies harvested automatically from Floorp, no manual copying.
+Proxy internals (cookie flow, service, model registry) are documented in
+[gemini-proxy.md](gemini-proxy.md).
 
 Spec lives in `dot_config/nvim/lua/core/plugins/codecompanion.lua` (lazy.nvim, pinned `^19.0.0`).
 
