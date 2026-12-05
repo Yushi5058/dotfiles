@@ -50,7 +50,7 @@ git push codeberg main    # → codeberg + github mirror
 | Virt | qemu-full + virt-manager + libvirt + swtpm (KVM) — `kali-vbox` (DFIR) + `win11` (malware lab); VMware Workstation (coursework) |
 | Other AUR | rustdesk, gearlever |
 
-Full lists: `dot_config/packages/base.txt` (pacman) and `aur.txt` (AUR). DNS = NextDNS via systemd-resolved DoT (no extra package, see [NextDNS docs](docs/nextdns.md)).
+Full lists: `dot_config/packages/base.txt` (pacman) and `aur.txt` (AUR). DNS = NextDNS via systemd-resolved DoT (no extra package, see [Network docs](docs/network.md)).
 
 ## Chezmoi
 
@@ -69,3 +69,4 @@ Templated files (`machine data: email, gpg key, displays`): `dot_gitconfig.tmpl`
 - [Fresh install](docs/fresh-install.md) — partitions, migration, bootstrap, checklist
 - [Floorp](docs/floorp.md) — prefs (profile `user.js`), extensions
 - [Network](docs/network.md) — NextDNS DoT + NetworkManager/iwd backend for impala
+- [CodeCompanion](docs/codecompanion.md) — Gemini web proxy adapter, models, keymaps
