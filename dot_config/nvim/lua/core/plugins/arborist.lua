@@ -26,6 +26,7 @@ return {
 				"svelte",
 				"twig",
 				"vue",
+				"yaml",
 			},
 		})
 	end,
