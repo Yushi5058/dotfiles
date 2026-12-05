@@ -37,10 +37,12 @@ return {
 							},
 							schema = {
 								model = {
-									default = "gemini-web/gemini-3-pro",
-									-- To swap models, list slugs from `curl localhost:8100/v1/models`
-									-- e.g. "gemini-web/gemini-neon" or "gemini-web/gemini-hydrogen".
-									choices = { "gemini-web/gemini-3-pro" },
+									-- Neon slug verified live from /v1/models (Google AI Pro account).
+									default = "gemini-neon",
+									-- Account's real model set; upstream's static gemini-3-* list is
+									-- not served here. Swap freely — unknown slugs fall back to
+									-- Google's default server-side.
+									choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-carbon", "gemini-auto" },
 								},
 							},
 						})

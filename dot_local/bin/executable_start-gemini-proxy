@@ -1,0 +1,85 @@
+#!/bin/sh
+# Start the Gemini web proxy with cookies harvested from Floorp (no manual copying).
+# 1. Snapshot cookies.sqlite to a private temp dir (Floorp keeps its own lock).
+# 2. Extract via python3: __Secure-1PSID / __Secure-1PSIDTS (GEMINI_1PSID/
+#    GEMINI_1PSIDTS, what the proxy reads) and the full auth jar as JSON in
+#    GEMINI_JAR_JSON — Google rejects two-cookie auth, the launcher feeds this
+#    jar into the init request. Jar lives in the environment so no cookie file
+#    survives on disk.
+# 3. Wipe the temp dir, then exec the proxy (uv run + stock gemini-web-api)
+#    on 127.0.0.1:8100.
+set -eu
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+chmod 700 "$TMP"
+
+# --- locate the freshest Floorp cookies.sqlite ---
+SRC=""
+for base in "$HOME/.floorp" "$HOME/.var/app/one.ablaze.floorp/.floorp" "$HOME/.config/floorp"; do
+	[ -d "$base" ] || continue
+	cand="$(find "$base" -maxdepth 3 -name cookies.sqlite -type f 2>/dev/null | head -1)"
+	[ -z "$cand" ] && continue
+	if [ -z "$SRC" ] || [ "$cand" -nt "$SRC" ]; then
+		SRC="$cand"
+	fi
+done
+
+if [ -z "$SRC" ]; then
+	echo "start-gemini-proxy: no cookies.sqlite found under Floorp profiles" >&2
+	exit 1
+fi
+
+# --- snapshot (plus WAL/SHM so the read sees committed rows) ---
+cp "$SRC" "$TMP/cookies.sqlite"
+for suf in -wal -shm; do
+	[ -f "$SRC$suf" ] && cp "$SRC$suf" "$TMP/cookies.sqlite$suf"
+done
+
+# --- extract session cookies + full jar ---
+PYOUT="$(python3 - "$TMP/cookies.sqlite" <<'PY'
+import json, shlex, sqlite3, sys
+
+con = sqlite3.connect(sys.argv[1])
+
+rows = con.execute(
+    "SELECT name, value FROM moz_cookies "
+    "WHERE host LIKE '%google.com' AND name IN ('__Secure-1PSID','__Secure-1PSIDTS') "
+    "ORDER BY lastAccessed DESC"
+).fetchall()
+best = {}
+for name, value in rows:
+    best.setdefault(name, value)  # most recently accessed wins
+psid = best.get('__Secure-1PSID')
+if not psid:
+    print("echo 'start-gemini-proxy: __Secure-1PSID missing — log into gemini.google.com in Floorp first' >&2; exit 1")
+    sys.exit(0)
+
+# Full jar: .google.com core + gemini.google.com-specific cookies (COMPASS/OSID
+# are required — core-only gets a ServiceLogin bounce). Host-specific wins.
+jar = {}
+for name, value, host in con.execute(
+    "SELECT name, value, host FROM moz_cookies "
+    "WHERE host IN ('.google.com','google.com','gemini.google.com') AND path='/'"
+):
+    if host == 'gemini.google.com' or name not in jar:
+        jar[name] = value
+con.close()
+
+print(f"GEMINI_1PSID={shlex.quote(psid)}")
+print(f"GEMINI_1PSIDTS={shlex.quote(best.get('__Secure-1PSIDTS') or '')}")
+print(f"GEMINI_JAR_JSON={shlex.quote(json.dumps(jar))}")
+PY
+)" || { echo "start-gemini-proxy: failed to read cookies from $SRC" >&2; exit 1; }
+eval "$PYOUT"
+export GEMINI_1PSID GEMINI_1PSIDTS GEMINI_JAR_JSON
+
+# --- nothing sensitive left on disk; temp dir goes before exec ---
+rm -rf "$TMP"
+trap - EXIT
+
+# --- replace this shell with the proxy on 127.0.0.1:8100 ---
+export GEMINI_API_HOST=127.0.0.1
+export GEMINI_API_PORT=8100
+exec /usr/sbin/uv run --with 'git+https://github.com/FarisHijazi/gemini-web-api' \
+	python "$HOME/.local/share/gemini-proxy-launcher.py"

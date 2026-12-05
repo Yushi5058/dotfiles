@@ -1,13 +1,33 @@
 # CodeCompanion — Gemini web proxy
 
 AI chat/inline in Neovim via [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim),
-talking to the local OpenAI-compatible Gemini web proxy at `http://localhost:8100/v1`.
+talking to the local OpenAI-compatible Gemini web proxy at `http://localhost:8100/v1` —
+auth cookies harvested automatically from Floorp, no manual copying.
 
 Spec lives in `dot_config/nvim/lua/core/plugins/codecompanion.lua` (lazy.nvim, pinned `^19.0.0`).
 
+## Components
+
+| Piece | Path | Role |
+|---|---|---|
+| Wrapper | `~/.local/bin/start-gemini-proxy` | Snapshots Floorp `cookies.sqlite`, extracts `__Secure-1PSID`/`__Secure-1PSIDTS` + full auth jar, execs the proxy |
+| Launcher | `~/.local/share/gemini-proxy-launcher.py` | Starts stock `gemini-web-api`, injects the Floorp jar (upstream only reads Chrome) and the account's real model list |
+| Service | `~/.config/systemd/user/gemini-web-proxy.service` | Runs the wrapper, `Restart=on-failure`, `RestartSec=5` |
+| Proxy | `uv run --with git+https://github.com/FarisHijazi/gemini-web-api` | OpenAI-compatible server on `127.0.0.1:8100` |
+
+```bash
+systemctl --user status gemini-web-proxy      # check
+systemctl --user restart gemini-web-proxy     # restart (re-reads Floorp cookies)
+journalctl --user -u gemini-web-proxy -f      # logs
+```
+
+Cookies are re-read from Floorp on every service start — after re-logging into
+gemini.google.com in Floorp, just `systemctl --user restart gemini-web-proxy`.
+
 ## Requirements
 
-- Proxy running locally: `curl localhost:8100/v1/models` should respond.
+- Floorp logged into `gemini.google.com` (Google AI Pro / Neon subscription).
+- `uv`, `python3` installed.
 - `plenary.nvim` (declared as a dependency; installed automatically).
 - No real API key — the proxy accepts any value (`dummy-key`).
 
@@ -29,8 +49,8 @@ adapters = {
         },
         schema = {
           model = {
-            default = "gemini-web/gemini-3-pro",
-            choices = { "gemini-web/gemini-3-pro" },
+            default = "gemini-neon",
+            choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-carbon", "gemini-auto" },
           },
         },
       })
@@ -57,22 +77,29 @@ interactions = {
 },
 ```
 
-## Swapping models
+## Models
 
-List available slugs from the proxy:
+Live account slugs (from `/v1/models`, verified end-to-end):
 
-```bash
-curl -s localhost:8100/v1/models | jq -r '.data[].id'
+| Slug | Notes |
+|---|---|
+| `gemini-neon` | **Default** — Neon tier |
+| `gemini-4-hydrogen` | |
+| `gemini-carbon` | |
+| `gemini-auto` | Google picks per prompt |
+
+The upstream proxy ships a static `gemini-3-*` list that this account does *not*
+serve (such requests silently fall back to Google's default) — the launcher
+replaces `list_public_models()` with the real set above. If the subscription's
+model set changes, update the list in `gemini-proxy-launcher.py`.
+
+Swap per-request without editing config:
+
+```
+:CodeCompanionChat adapter=gemini_web model=gemini-4-hydrogen
 ```
 
-Then either edit `schema.model.default` (and `choices`) in the plugin file, or per-request:
-
-```
-:CodeCompanionChat adapter=gemini_web model=gemini-web/gemini-neon
-```
-
-`choices` pins the model list so the adapter never calls `models_endpoint` on open —
-drop it if you want the picker to enumerate everything the proxy serves.
+`choices` pins the model list so the adapter never calls `models_endpoint` on open.
 
 ## Keymaps
 
@@ -88,6 +115,10 @@ GitHub pickers — no conflicts.
 
 ## Troubleshooting
 
-- **No response / connection errors** — proxy not running; start it first.
-- **Wrong model** — check `:CodeCompanion` chat header or the debug window (`gd` in chat buffer).
-- **Health check** — `:checkhealth codecompanion`.
+- **No response / connection errors** — `systemctl --user status gemini-web-proxy`;
+  `journalctl --user -u gemini-web-proxy -n 50`.
+- **Auth errors / ServiceLogin bounce** — Floorp session expired: log into
+  gemini.google.com in Floorp, then `systemctl --user restart gemini-web-proxy`.
+- **Wrong model** — check the chat header or the debug window (`gd` in chat buffer).
+- **Health check** — `nvim --headless "+lua require('codecompanion')"
+  "+checkhealth codecompanion" +qa` (load first: the plugin is lazy).

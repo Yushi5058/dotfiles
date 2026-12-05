@@ -1,0 +1,13 @@
+[Unit]
+Description=Gemini web proxy (OpenAI-compatible API on 127.0.0.1:8100, cookies from Floorp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/start-gemini-proxy
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
