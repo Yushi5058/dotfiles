@@ -46,4 +46,4 @@ cd dotfiles
 - [ ] Test Wacom stylus / touchscreen
 - [ ] Verify SSH keys (`ssh -T git@github.com`)
 - [ ] Verify GPG keys (`gpg --list-secret-keys`)
-- [ ] Add NextDNS resolvers (see [docs/nextdns.md](nextdns.md))
+- [ ] Add NextDNS resolvers (see [docs/network.md](network.md))
