@@ -13,6 +13,15 @@ return {
 		require("mini.pairs").setup()
 
 		require("mini.indentscope").setup()
+
+		local function gemini_tokens_section()
+			local tokens = vim.b.gemini_tokens or vim.g.gemini_tokens_last
+			if not tokens or tokens <= 0 then
+				return ""
+			end
+			return string.format("󰚩 %dt", tokens)
+		end
+
 		require("mini.statusline").setup({
 			use_icons = vim.g.have_nerd_font,
 			section_location = "%2l:%-2v",
@@ -40,6 +49,7 @@ return {
 					local diagnostics = MiniStatusline.section_diagnostics({ trunc_width = 75 })
 					local filename = MiniStatusline.section_filename({ trunc_width = 140 })
 					local fileinfo = MiniStatusline.section_fileinfo({ trunc_width = 120 })
+					local gemini_tokens = gemini_tokens_section()
 					local searchcount = MiniStatusline.section_searchcount({ trunc_width = 75 })
 					local location = MiniStatusline.section_location({ trunc_width = 75 })
 
@@ -57,7 +67,7 @@ return {
 						"%<",
 						{ hl = "MiniStatuslineFilename", strings = { filename } },
 						"%=",
-						{ hl = "MiniStatuslineFileinfo", strings = { fileinfo } },
+						{ hl = "MiniStatuslineFileinfo", strings = { gemini_tokens, fileinfo } },
 						{ hl = "MiniStatuslineLocation", strings = { dotnet_part, location, searchcount } },
 					})
 				end,

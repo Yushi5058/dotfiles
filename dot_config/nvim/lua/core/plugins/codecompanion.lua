@@ -35,6 +35,14 @@ return {
 								models_endpoint = "/models",
 								api_key = "dummy-key", -- proxy needs no real key
 							},
+							opts = {
+								stream = true,
+							},
+							parameters = {
+								stream_options = {
+									include_usage = true,
+								},
+							},
 							schema = {
 								model = {
 									-- Neon slug verified live from /v1/models (Google AI Pro account).
@@ -53,6 +61,44 @@ return {
 				chat = { adapter = "gemini_web" },
 				inline = { adapter = "gemini_web" },
 			},
+		})
+
+		-- 2. Track Gemini token counts from CodeCompanion events/requests
+
+		local function is_gemini_adapter(adapter)
+			if not adapter then
+				return false
+			end
+			local name = type(adapter) == "table" and (adapter.name or adapter.formatted_name) or tostring(adapter)
+			return string.find(string.lower(name), "gemini", 1, true) ~= nil
+		end
+
+		local group = vim.api.nvim_create_augroup("GeminiCodeCompanionTokens", { clear = true })
+
+		vim.api.nvim_create_autocmd("User", {
+			group = group,
+			pattern = { "CodeCompanionRequestFinished", "CodeCompanionChatDone" },
+			callback = function(args)
+				local data = args.data or {}
+				local bufnr = data.bufnr
+				if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then
+					return
+				end
+
+				local ok, chat_mod = pcall(require, "codecompanion.interactions.chat")
+				local chat = ok and chat_mod.buf_get_chat and chat_mod.buf_get_chat(bufnr) or nil
+				local adapter = data.adapter or (chat and chat.adapter)
+				if not is_gemini_adapter(adapter) then
+					return
+				end
+
+				local usage = data.usage or (data.response and data.response.usage)
+				local total = type(usage) == "table" and (usage.total_tokens or usage.prompt_tokens)
+					or (chat and chat.tokens)
+				if tonumber(total) then
+					vim.b[bufnr].gemini_tokens = tonumber(total)
+				end
+			end,
 		})
 	end,
 }
