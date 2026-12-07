@@ -19,6 +19,7 @@ return {
 		{ "<leader>ac", "<cmd>CodeCompanionChat Toggle<cr>", mode = { "n", "v" }, desc = "AI: chat toggle" },
 		{ "<leader>aa", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "AI: actions palette" },
 		{ "<leader>ai", "<cmd>CodeCompanion<cr>", mode = { "n", "v" }, desc = "AI: inline prompt" },
+		{ "<leader>ao", "<cmd>CodeCompanionChat adapter=opencode<cr>", mode = { "n", "v" }, desc = "AI: OpenCode chat (writes code)" },
 		{ "<leader>ga", "<cmd>CodeCompanionChat Add<cr>", mode = "v", desc = "AI: add selection to chat" },
 	},
 	config = function()

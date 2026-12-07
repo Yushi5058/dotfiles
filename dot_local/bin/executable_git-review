@@ -1,0 +1,179 @@
+#!/bin/sh
+# git-review — send the pending diff to the local Gemini proxy (gemini-neon)
+# for a code review before you push.
+#
+# Usage:
+#   git review              review staged changes, else commits ahead of the
+#                           upstream branch, else the working tree
+#   git review --pre-push   called by the pre-push hook; reads
+#                           <local ref> <local sha> <remote ref> <remote sha>
+#                           from stdin, reviews, then asks to proceed
+#
+# Env:
+#   GEMINI_REVIEW=0             disable the pre-push review
+#   GEMINI_PROXY_URL            override the chat endpoint
+#   GEMINI_REVIEW_MODEL         override the model (default gemini-neon)
+#   GIT_REVIEW_MAX_LINES        cap on diff lines (default 3000)
+#
+# Trust: the diff is sent in plain HTTP to the loopback-only proxy —
+# never point GEMINI_PROXY_URL at a remote/untrusted endpoint.
+set -eu
+
+PROXY="${GEMINI_PROXY_URL:-http://localhost:8100/v1/chat/completions}"
+MODEL="${GEMINI_REVIEW_MODEL:-gemini-neon}"
+MAX_LINES="${GIT_REVIEW_MAX_LINES:-3000}"
+case "$MAX_LINES" in '' | *[!0-9]*) MAX_LINES=3000 ;; esac
+
+# Diffs contain source code: only ever send them to a loopback proxy.
+# Validate the exact host (authority before any :/ ? #) — prefix globs could be
+# fooled by userinfo tricks like http://localhost:8100@evil.example/.
+PROXY_HOST="$(printf '%s' "$PROXY" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^/?#]*).*#\1#')"
+PROXY_HOST="${PROXY_HOST##*@}" # strip userinfo if present
+case "$PROXY_HOST" in
+\[*\]*) PROXY_HOST="${PROXY_HOST%%]*}]" ;; # bracketed IPv6: keep through ]
+*) PROXY_HOST="${PROXY_HOST%%:*}" ;;        # strip port
+esac
+case "$PROXY" in
+http://* | https://*) ;;
+*)
+	echo "git review: refusing non-loopback GEMINI_PROXY_URL: $PROXY" >&2
+	if [ "${1:-}" = "--pre-push" ]; then exit 0; fi
+	exit 1
+	;;
+esac
+case "$PROXY_HOST" in
+localhost | 127.0.0.1 | '[::1]') ;;
+*)
+	echo "git review: refusing non-loopback GEMINI_PROXY_URL: $PROXY" >&2
+	if [ "${1:-}" = "--pre-push" ]; then exit 0; fi
+	exit 1
+	;;
+esac
+
+MODE=default
+if [ "${1:-}" = "--pre-push" ]; then
+	MODE=pre-push
+	# Hook only reviews when there is a controlling terminal to prompt on;
+	# agent/CI pushes (no tty) pass straight through.
+	if ! : </dev/tty 2>/dev/null; then exit 0; fi
+	if [ "${GEMINI_REVIEW:-1}" = "0" ]; then exit 0; fi
+fi
+
+for dep in git jq curl; do
+	if ! command -v "$dep" >/dev/null 2>&1; then
+		echo "git review: '$dep' not installed" >&2
+		if [ "$MODE" = pre-push ]; then exit 0; fi
+		exit 1
+	fi
+done
+
+collect_diff() {
+	if [ "$MODE" = pre-push ]; then
+		# One line per ref being pushed (stdin, as git provides it).
+		while read -r lref lsha rref rsha; do
+			case "$lsha" in '' | *[!0-9a-fA-F]*) continue ;; esac
+			# Deleting a remote branch pushes an all-zero local sha.
+			if printf '%s' "$lsha" | grep -qiE '^0+$'; then continue; fi
+			echo "--- $lref ($lsha)"
+			if printf '%s' "$rsha" | grep -qE '^0+$'; then
+				# New remote branch: review commits not on any remote yet.
+				git log -p --no-merges --max-count=100 "$lsha" --not --remotes 2>/dev/null || true
+			else
+				git diff "$rsha" "$lsha" 2>/dev/null ||
+					git log -p --no-merges --max-count=100 "$lsha" --not --remotes 2>/dev/null || true
+			fi
+		done
+	else
+		if ! git diff --cached --quiet 2>/dev/null; then
+			git diff --cached
+		elif git rev-parse --verify -q '@{u}' >/dev/null 2>&1 &&
+			[ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
+			git diff '@{u}..HEAD' 2>/dev/null ||
+				git log -p --no-merges --max-count=100 '@{u}..HEAD' 2>/dev/null || true
+		elif ! git diff --quiet 2>/dev/null; then
+			# Tracked files only; untracked files are not part of a push anyway.
+			git diff HEAD
+		fi
+	fi
+}
+
+DIFF="$(collect_diff)"
+if [ -z "$(printf '%s' "$DIFF" | tr -d '[:space:]')" ]; then
+	echo "git review: nothing to review."
+	exit 0
+fi
+
+TRUNCATED=false
+if [ "$(printf '%s\n' "$DIFF" | wc -l)" -gt "$MAX_LINES" ]; then
+	DIFF="$(printf '%s\n' "$DIFF" | head -n "$MAX_LINES")"
+	TRUNCATED=true
+fi
+if [ "$TRUNCATED" = true ]; then
+	DIFF="$DIFF
+[NOTE: diff truncated at $MAX_LINES lines — findings near the end may be missing context.]"
+fi
+
+PROMPT="$(cat <<'EOF'
+You are a senior software engineer reviewing code before it is pushed.
+Review the git diff below. Report, in order of severity:
+1. Bugs / correctness issues
+2. Security problems
+3. Breaking changes or data-loss risks
+4. Missing tests or error handling
+5. Style / maintainability (only if significant)
+
+For each finding: file:line, what is wrong, how to fix it.
+Be concrete and terse. If the diff is fine, reply with exactly: LGTM
+EOF
+)"
+
+BODY="$(jq -n --arg model "$MODEL" --arg content "$PROMPT
+
+\`\`\`diff
+$DIFF
+\`\`\`" '{model: $model, messages: [{role: "user", content: $content}]}')"
+
+HTTP_CODE=0
+CURL_RC=0
+if RESP="$(printf '%s' "$BODY" | curl -sS --connect-timeout 5 --max-time 180 \
+	-o /dev/stdout -w '\n%{http_code}' \
+	-H 'Content-Type: application/json' --data-binary @- "$PROXY")"; then
+	HTTP_CODE="$(printf '%s' "$RESP" | tail -n1)"
+	RESP="$(printf '%s' "$RESP" | sed '$d')"
+else
+	CURL_RC=$?
+	RESP=""
+fi
+if [ "$HTTP_CODE" != 200 ]; then
+	if [ "$CURL_RC" -ne 0 ] || [ "$HTTP_CODE" = 0 ]; then
+		echo "git review: proxy unreachable at $PROXY (curl exit $CURL_RC)" >&2
+	else
+		echo "git review: proxy returned HTTP $HTTP_CODE for $PROXY" >&2
+	fi
+	# Never block a push on a dead proxy.
+	if [ "$MODE" = pre-push ]; then exit 0; fi
+	exit 1
+fi
+
+REVIEW="$(printf '%s' "$RESP" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)"
+if [ -z "$REVIEW" ]; then
+	echo "git review: unexpected proxy response: $(printf '%s' "$RESP" | head -c 300)" >&2
+	if [ "$MODE" = pre-push ]; then exit 0; fi
+	exit 1
+fi
+
+printf '%s\n' "$REVIEW"
+
+if [ "$MODE" = pre-push ]; then
+	printf '\ngit review: proceed with push? [Y/n] '
+	if ! read -r ans < /dev/tty 2>/dev/null; then
+		ans=y # no controlling terminal: default to proceed
+	fi
+	case "$ans" in
+	n | N | q | Q)
+		echo "Push aborted."
+		exit 1
+		;;
+	esac
+fi
+exit 0

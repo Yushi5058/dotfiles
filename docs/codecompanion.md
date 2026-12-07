@@ -1,10 +1,10 @@
-# CodeCompanion — Gemini web proxy
+# CodeCompanion — Gemini web proxy + OpenCode
 
-AI chat/inline in Neovim via [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim),
-talking to the local OpenAI-compatible Gemini web proxy at `http://localhost:8100/v1` —
-auth cookies harvested automatically from Floorp, no manual copying.
-Proxy internals (cookie flow, service, model registry) are documented in
-[gemini-proxy.md](gemini-proxy.md).
+AI in Neovim via [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim):
+Gemini web chat/inline through the local OpenAI-compatible proxy at
+`http://localhost:8100/v1` (auth cookies harvested automatically from Floorp),
+plus OpenCode over ACP for agentic code writing. See
+[gemini-proxy.md](gemini-proxy.md) for proxy internals.
 
 Spec lives in `dot_config/nvim/lua/core/plugins/codecompanion.lua` (lazy.nvim, pinned `^19.0.0`).
 
@@ -103,6 +103,57 @@ Swap per-request without editing config:
 
 `choices` pins the model list so the adapter never calls `models_endpoint` on open.
 
+## OpenCode adapter (code writing)
+
+The same plugin also drives [OpenCode](https://opencode.ai) — the free-tier CLI
+agent — over the Agent Client Protocol. CodeCompanion ships a built-in ACP
+adapter that spawns `opencode acp`; no extra plugin needed.
+
+| Keys | Mode | Action |
+|---|---|---|
+| `<leader>ao` | n, v | Chat with the **OpenCode** adapter (writes code, edits buffers) |
+
+The ACP adapter is registered under `adapters.acp.opencode` (config default) and
+is picked by name — `:CodeCompanionChat adapter=opencode`. Everything else
+(chat buffer, `<leader>ga` context, inline) works the same as with `gemini_web`.
+
+### Division of labor
+
+| Task | Tool | Why |
+|---|---|---|
+| Writing / refactoring code | OpenCode (`<leader>ao`) | Free tier, agentic edits, tool use |
+| Chat, questions, copy-paste | Gemini web (`<leader>ac`) | Neon tier, fast answers |
+| **Review before push** | Gemini Neon via `git review` | Second pair of eyes on OpenCode's output |
+
+Workflow: OpenCode writes the code → `git review` sends the pending diff to
+`gemini-neon` for a senior-engineer review → fix findings → `git push`
+(triggers the same review automatically — see below).
+
+## Pre-push review gate
+
+`git review` (`~/.local/bin/git-review`) sends the pending diff to the local
+proxy and prints a severity-ordered review. The `pre-push` hook
+(`~/.config/git/templates/hooks/pre-push`, wired via `init.templatedir` —
+symlink manually into already-existing repos) runs it before every push and
+asks `[Y/n]` before the push lands.
+
+```bash
+git review              # staged → commits ahead of upstream → working tree
+git review --pre-push   # what the hook runs
+```
+
+| Env | Effect |
+|---|---|
+| `GEMINI_REVIEW=0` | Skip the review |
+| `GEMINI_REVIEW_MODEL` | Override model (default `gemini-neon`) |
+| `GEMINI_PROXY_URL` | Endpoint override — **loopback only**, enforced |
+| `GIT_REVIEW_MAX_LINES` | Diff cap (default 3000; truncation is flagged in the prompt) |
+
+Fails open: dead proxy, missing deps, or non-interactive push → push proceeds.
+`git push --no-verify` skips it entirely. Agent/CI pushes (non-tty) are never
+blocked. Note the diff travels as plain HTTP to `127.0.0.1` — the guard refuses
+any non-loopback `GEMINI_PROXY_URL`.
+
 ## Keymaps
 
 | Keys | Mode | Action |
@@ -110,6 +161,7 @@ Swap per-request without editing config:
 | `<leader>ac` | n, v | Toggle chat buffer (`:CodeCompanionChat Toggle`) |
 | `<leader>aa` | n, v | Actions palette (`:CodeCompanionActions`) |
 | `<leader>ai` | n, v | Inline prompt (`:CodeCompanion`) |
+| `<leader>ao` | n, v | OpenCode chat (ACP, writes code) |
 | `<leader>ga` | v | Add visual selection to chat (`:CodeCompanionChat Add`) |
 
 `<leader>a` alone stays a rust-buffer code-action map; `<leader>g*` holds the snacks
