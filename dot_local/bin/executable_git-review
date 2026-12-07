@@ -53,9 +53,9 @@ esac
 MODE=default
 if [ "${1:-}" = "--pre-push" ]; then
 	MODE=pre-push
-	# Hook only reviews when there is a controlling terminal to prompt on;
-	# agent/CI pushes (no tty) pass straight through.
-	if ! : </dev/tty 2>/dev/null; then exit 0; fi
+	# Hook only reviews when a terminal is present to prompt on (stderr is
+	# git's stderr); agent/CI pushes with captured output pass straight through.
+	if [ ! -t 2 ]; then exit 0; fi
 	if [ "${GEMINI_REVIEW:-1}" = "0" ]; then exit 0; fi
 fi
 
