@@ -27,6 +27,36 @@ wait_for_pacman() {
     done
 }
 
+# network-online.target can be satisfied before DNS actually resolves (seen
+# 2026-12-04: every mirror failed with "Could not resolve host"), so probe DNS
+# directly and give it time to come up before touching the mirrors. Several
+# hosts are tried — any one resolving means the resolver works — so a single
+# dead name cannot abort an otherwise fine run.
+wait_for_network() {
+    local waited=0 host
+    while true; do
+        for host in archlinux.org aur.archlinux.org geo.mirror.pkgbuild.com; do
+            if getent hosts "$host" >/dev/null 2>&1; then
+                return 0
+            fi
+        done
+        if (( waited == 0 )); then
+            log "waiting for DNS resolution..."
+        fi
+        if (( waited >= 300 )); then
+            log "DNS still not resolving after 5 minutes"
+            return 1
+        fi
+        sleep 10
+        waited=$(( waited + 10 ))
+    done
+}
+
+if ! wait_for_network; then
+    log "no network — aborting, nothing was upgraded"
+    exit 1
+fi
+
 log "repository upgrade (pacman -Syu)"
 if wait_for_pacman && pacman -Syu --noconfirm --noprogressbar; then
     log "repository upgrade ok"
