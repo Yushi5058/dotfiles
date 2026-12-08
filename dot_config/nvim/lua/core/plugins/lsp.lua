@@ -21,6 +21,7 @@ return {
 				"jdtls",
 				"json-lsp",
 				"lemminx",
+				"ltex-ls-plus",
 				"lua-language-server",
 				"marksman",
 				"omnisharp",
@@ -110,6 +111,19 @@ return {
 				cmd = { "marksman", "server" },
 				filetypes = { "markdown" },
 				root_markers = { ".marksman.toml", ".git" },
+			})
+
+			-- LanguageTool spell/grammar checking for prose. ltex-ls-plus
+			-- (maintained fork) bundles LanguageTool — no separate install.
+			vim.lsp.config("ltex_ls_plus", {
+				cmd = { "ltex-ls-plus" },
+				filetypes = { "markdown", "text" },
+				root_markers = { ".git" },
+				settings = {
+					ltex = {
+						language = "auto", -- detect French/English per document
+					},
+				},
 			})
 
 			vim.lsp.config("lemminx", {
@@ -247,6 +261,7 @@ return {
 				"html",
 				"jsonls",
 				"lemminx",
+				"ltex_ls_plus",
 				"lua_ls",
 				"marksman",
 				"omnisharp",

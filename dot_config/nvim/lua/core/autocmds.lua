@@ -24,7 +24,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("prose_ft", { clear = true }),
-	pattern = { "gitcommit", "markdown", "txt" },
+	pattern = { "gitcommit", "markdown", "txt", "text" },
 	callback = function()
 		vim.opt_local.wrap = true
 		vim.opt_local.spell = true
