@@ -41,6 +41,7 @@ cd dotfiles
 - [ ] Enable bluetooth: `sudo systemctl enable --now bluetooth`
 - [ ] Verify `ufw` active (`sudo ufw status`)
 - [ ] Configure TrackPoint / touchpad in Sway
+- [ ] Keyboard layout: sway uses `fr` + `oss` variant — direct accents without dead keys (AltGr+r → ê, AltGr+d → ë, AltGr+9 → ^). Ghostty swallows dead keys (upstream bug), so oss is required for French prose.
 - [ ] Test display scaling (eww bar font size)
 - [ ] Verify brightness/volume/mic keys
 - [ ] Test Wacom stylus / touchscreen
