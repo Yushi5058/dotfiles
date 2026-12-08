@@ -1,4 +1,4 @@
 require("full-border"):setup({
-	-- Available values: "plain", "rounded"
-	type = "rounded",
+	-- Available values: ui.Border.PLAIN, ui.Border.ROUNDED
+	type = ui.Border.ROUNDED,
 })
