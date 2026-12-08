@@ -2,6 +2,9 @@
 
 command_timeout = 1200
 
+# Prompt layout: language chips on line 1, character on line 2. The physical
+# newline after $zig IS the line break — no \n escape here (it doubled the
+# break and pushed the ❯ line down).
 format = """
 $username\
 $directory\
@@ -17,13 +20,14 @@ $nodejs\
 $php\
 $rust\
 $python\
-$zig\n
+$zig
 [❯](fg:frost) \
 """
 
 palette = "nord"
 
 [palettes.nord]
+frost = '#88c0d0'
 overlay = '#3b4252'
 love = '#bf616a'
 gold = '#ebcb8b'
