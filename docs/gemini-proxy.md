@@ -91,6 +91,7 @@ print(client.chat.completions.create(
 | Requests hang at startup | First `uv run` syncing deps; subsequent starts are instant |
 | `no such table: moz_cookies` | Floorp schema/version mismatch — check `sqlite3 cookies.sqlite '.schema moz_cookies'` |
 | Port already in use | Stale manual process: `pkill -f gemini-proxy-launcher` (bracket the last letter to avoid matching your own shell), then restart the service |
+| Canned refusals ("I'm having a hard time fulfilling…") | Two clients on one web session (browser tab + proxy) or account flagged → keep codecompanion idle while the web chat is used (see `docs/codecompanion.md` *Gemini idle*), or stop the proxy entirely and let the account cool down |
 
 Security notes: no cookies are written to disk (jar is env-only); the proxy has
 `api_key_required=false` but binds loopback only — do not expose `8100`.

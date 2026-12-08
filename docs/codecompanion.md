@@ -103,6 +103,29 @@ Swap per-request without editing config:
 
 `choices` pins the model list so the adapter never calls `models_endpoint` on open.
 
+## Gemini idle (one chat at a time)
+
+Google flags the account when the same Gemini web session is driven from two
+places at once (browser + proxy) — responses degrade to canned refusals
+("I'm having a hard time fulfilling your request…"). The `gemini_web` adapter
+therefore stays idle while the web chat is in use:
+
+| `vim.g.codecompanion_gemini_idle` | Behaviour |
+|---|---|
+| unset (`nil`) | **Auto** — requests are held back whenever Floorp is the focused window |
+| `true` | Always paused |
+| `false` | Never paused (manual override, ignores Floorp focus) |
+
+While idle, a submit does not touch the proxy: the chat shows
+`Gemini idle: …` and a notification fires instead. `<leader>ag` cycles
+auto → paused → forced active → auto. Detection reads the focused sway
+container (`app_id`/`window_properties.class`), so it only triggers when
+Floorp is actually in the foreground — other workspaces don't count.
+
+If refusals persist *outside* of concurrent use, the account is already
+flagged: stop the proxy (`systemctl --user stop gemini-web-proxy`), use the
+web chat normally for a while, and restart it later.
+
 ## OpenCode adapter (code writing)
 
 The same plugin also drives [OpenCode](https://opencode.ai) — the free-tier CLI
@@ -162,6 +185,7 @@ any non-loopback `GEMINI_PROXY_URL`.
 | `<leader>aa` | n, v | Actions palette (`:CodeCompanionActions`) |
 | `<leader>ai` | n, v | Inline prompt (`:CodeCompanion`) |
 | `<leader>ao` | n, v | OpenCode chat (ACP, writes code) |
+| `<leader>ag` | n, v | Cycle Gemini idle (auto → paused → forced active) |
 | `<leader>ga` | v | Add visual selection to chat (`:CodeCompanionChat Add`) |
 
 `<leader>a` alone stays a rust-buffer code-action map; `<leader>g*` holds the snacks
@@ -173,6 +197,9 @@ GitHub pickers — no conflicts.
   `journalctl --user -u gemini-web-proxy -n 50`.
 - **Auth errors / ServiceLogin bounce** — Floorp session expired: log into
   gemini.google.com in Floorp, then `systemctl --user restart gemini-web-proxy`.
+- **Canned refusals** ("hard time fulfilling…", "encountered an error…") —
+  two concurrent clients on one web session (see *Gemini idle* above), or the
+  account is flagged: pause the proxy and use the web chat alone for a while.
 - **Wrong model** — check the chat header or the debug window (`gd` in chat buffer).
 - **Health check** — `nvim --headless "+lua require('codecompanion')"
   "+checkhealth codecompanion" +qa` (load first: the plugin is lazy).
