@@ -121,6 +121,20 @@ return {
 
 		require("codecompanion").setup({
 			adapters = {
+				-- The opencode ACP adapter ships no `schema`, so codecompanion's
+				-- context probe (manages_own_context -> model_choice) indexes a nil
+				-- `schema` and logs "[Context Management] Failed to resolve model".
+				-- opts.compaction == false is the guard shared.manages_own_context
+				-- checks FIRST (adapters/shared.lua:95), so it returns before
+				-- model_choice is ever called. ACP sessions never run codecompanion's
+				-- compaction anyway (context_management.apply returns early for
+				-- adapter.type == "acp"), and with no schema input_limit is nil, so
+				-- messages are never falsely rejected as too big either.
+				acp = {
+					extend = {
+						opencode = { opts = { compaction = false } },
+					},
+				},
 				http = {
 					-- Local Gemini web proxy speaking the OpenAI Chat Completions API.
 					gemini_web = function()
