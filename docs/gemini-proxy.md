@@ -10,7 +10,7 @@ Powers Neovim's [codecompanion](codecompanion.md), any OpenAI SDK, or plain curl
 | Piece | Path | Role |
 |---|---|---|
 | Wrapper | `~/.local/bin/start-gemini-proxy` | Snapshot `cookies.sqlite`, extract auth, exec proxy |
-| Launcher | `~/.local/share/gemini-proxy-launcher.py` | Stock server + Floorp jar + real model list |
+| Launcher | `~/.local/share/gemini-proxy-launcher.py` | Stock server + Floorp jar + real model list + model resolver/fallback |
 | Service | `~/.config/systemd/user/gemini-web-proxy.service` | `Restart=on-failure`, `RestartSec=5`, enabled at login |
 | Upstream | `uv run --with git+https://github.com/FarisHijazi/gemini-web-api` | The API server itself (pinned to git HEAD via uv cache) |
 
@@ -35,7 +35,12 @@ All managed by chezmoi — `chezmoi apply` deploys everything.
    - `config.get_full_jar()` → returns `GEMINI_JAR_JSON`
      (upstream only reads Chrome's store and returns `{}` when `GEMINI_1PSID`
      is set — the reason env-cookie deploys authenticate as UNAUTHENTICATED);
-   - `config.list_public_models()` → the account's real model set.
+   - `config.list_public_models()` → the account's real model set;
+   - `config.resolve_model()` → resolves against that set, falling back to
+     `gemini-4-hydrogen` for anything the account does not offer. Upstream's
+     version only knows `gemini-3-*`, so it coerced **every** slug to
+     `gemini-3-flash` (absent here) and Google silently served its own
+     default — no request had ever selected a model.
 
 Server binds `127.0.0.1:8100` (`GEMINI_API_HOST`/`GEMINI_API_PORT`).
 
@@ -43,15 +48,18 @@ Server binds `127.0.0.1:8100` (`GEMINI_API_HOST`/`GEMINI_API_PORT`).
 
 | Slug | Notes |
 |---|---|
-| `gemini-neon` | Neon tier (Google AI Pro subscription) |
-| `gemini-4-hydrogen` | |
-| `gemini-carbon` | |
+| `gemini-neon` | "Deeper analysis" tier |
+| `gemini-4-hydrogen` | "Everyday help" tier — **fallback target** |
 | `gemini-auto` | Google picks per prompt |
+| `gemini-carbon` | **Not offered** — resolves to `gemini-4-hydrogen` |
 
-Verified live via `client.resolve_model()` against the account registry.
-Upstream ships a static `gemini-3-*` list this account does **not** serve —
-requests for unknown slugs silently fall back to Google's default. If the
-subscription's model set changes, update the list in `gemini-proxy-launcher.py`.
+Verified live against a fresh authenticated session: `client.resolve_model()`
+plus a real generate call per slug. Unknown slugs (`gemini-carbon`,
+`gemini-3-flash`, `gpt-*` from OpenAI-SDK drop-in clients, …) resolve to
+`gemini-4-hydrogen` and log
+`[gemini] model '…' not offered by this account` to the journal. If the
+subscription's model set changes, update `_ACCOUNT_MODELS` and
+`_FALLBACK_MODEL` in `gemini-proxy-launcher.py`.
 
 ## Operations
 

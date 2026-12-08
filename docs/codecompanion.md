@@ -13,7 +13,7 @@ Spec lives in `dot_config/nvim/lua/core/plugins/codecompanion.lua` (lazy.nvim, p
 | Piece | Path | Role |
 |---|---|---|
 | Wrapper | `~/.local/bin/start-gemini-proxy` | Snapshots Floorp `cookies.sqlite`, extracts `__Secure-1PSID`/`__Secure-1PSIDTS` + full auth jar, execs the proxy |
-| Launcher | `~/.local/share/gemini-proxy-launcher.py` | Starts stock `gemini-web-api`, injects the Floorp jar (upstream only reads Chrome) and the account's real model list |
+| Launcher | `~/.local/share/gemini-proxy-launcher.py` | Starts stock `gemini-web-api`, injects the Floorp jar (upstream only reads Chrome), the account's real model list, and a model resolver with hydrogen fallback |
 | Service | `~/.config/systemd/user/gemini-web-proxy.service` | Runs the wrapper, `Restart=on-failure`, `RestartSec=5` |
 | Proxy | `uv run --with git+https://github.com/FarisHijazi/gemini-web-api` | OpenAI-compatible server on `127.0.0.1:8100` |
 
@@ -52,7 +52,7 @@ adapters = {
         schema = {
           model = {
             default = "gemini-neon",
-            choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-carbon", "gemini-auto" },
+            choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-auto" },
           },
         },
       })
@@ -81,19 +81,20 @@ interactions = {
 
 ## Models
 
-Live account slugs (from `/v1/models`, verified end-to-end):
+Live account slugs, verified against a fresh authenticated session (registry
+lookup **and** a real generate call per slug):
 
 | Slug | Notes |
 |---|---|
-| `gemini-neon` | **Default** — Neon tier |
-| `gemini-4-hydrogen` | |
-| `gemini-carbon` | |
+| `gemini-neon` | **Default** — "Deeper analysis" tier |
+| `gemini-4-hydrogen` | "Everyday help" tier — **fallback target** |
 | `gemini-auto` | Google picks per prompt |
+| `gemini-carbon` | **Not on this account** — resolves to `gemini-4-hydrogen` |
 
-The upstream proxy ships a static `gemini-3-*` list that this account does *not*
-serve (such requests silently fall back to Google's default) — the launcher
-replaces `list_public_models()` with the real set above. If the subscription's
-model set changes, update the list in `gemini-proxy-launcher.py`.
+Unknown slugs fall back to `gemini-4-hydrogen` and the fallback is logged to
+the journal. The root cause of the earlier silent Google-default behaviour, and
+the steps to update the model set, live in
+[gemini-proxy.md](gemini-proxy.md#models).
 
 Swap per-request without editing config:
 

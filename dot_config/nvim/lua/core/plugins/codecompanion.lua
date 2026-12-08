@@ -200,12 +200,12 @@ return {
 							},
 							schema = {
 								model = {
-									-- Neon slug verified live from /v1/models (Google AI Pro account).
+									-- Account's real registry, verified live against a fresh
+									-- authenticated session: neon / hydrogen / auto all generate,
+									-- gemini-carbon does not exist. Unknown slugs are mapped to
+									-- gemini-4-hydrogen server-side (see gemini-proxy-launcher.py).
 									default = "gemini-neon",
-									-- Account's real model set; upstream's static gemini-3-* list is
-									-- not served here. Swap freely — unknown slugs fall back to
-									-- Google's default server-side.
-									choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-carbon", "gemini-auto" },
+									choices = { "gemini-neon", "gemini-4-hydrogen", "gemini-auto" },
 								},
 							},
 						})
