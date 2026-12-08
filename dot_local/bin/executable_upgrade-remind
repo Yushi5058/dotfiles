@@ -1,0 +1,93 @@
+#!/bin/bash
+# Desktop notification for weekly-upgrade.timer. Triggered by the user-level
+# upgrade-remind.timer at 22:45 on Fridays and on the next session start when
+# that was missed (laptop off/asleep).
+#
+#   no run in the window     -> "Friday 22:00 missed, update manually"
+#   ran, ok/running          -> silent
+#   ran, failed              -> "update manually" + journal hint
+#
+# Window = most recent Friday 22:00 .. now (catch-up fires may come days
+# later, so "today" is not always the run's day).
+#
+# The system timer has Persistent=false, so a missed run never happens on its
+# own — this notification is the only reminder.
+set -uo pipefail
+
+UNIT=weekly-upgrade.service
+
+# Window being checked: from the most recent Friday 22:00 at or before now.
+# The timer fires at 22:45 the same evening, but Persistent catch-up can fire
+# days later after a reboot/resume — "today" is not always Friday then, and a
+# run that happened before the machine went off must not read as missed.
+# Calendar days, not 86400s steps: re-anchors 22:00 per date so a DST shift
+# could not skew the hour (the box runs UTC, this is belt and braces).
+now=$(date +%s)
+d=$(date +%F)
+since=$(date -d "$d 22:00" +%s)
+while (( since > now )) || (( $(date -d "$d" +%u) != 5 )); do
+    d=$(date -d "$d -1 day" +%F)
+    since=$(date -d "$d 22:00" +%s)
+done
+since=$(date -d "$d 22:00" '+%F %T')
+
+# systemctl's unit timestamps (ExecMainStartTimestamp, ActiveEnterTimestamp,
+# ...) are in-memory only and come back empty after reloads — the journal is
+# the reliable record of whether the window's run happened. Captured to a
+# variable on purpose: `journalctl | grep -q` under pipefail misreads SIGPIPE
+# as failure. A failed query (e.g. journal permissions) exits 1 instead of
+# being read as "no run" — empty-but-successful is the only "missed" signal.
+#
+# The check below tests for ANY line in the window: systemd writes its own
+# "Starting <unit>..." line the moment the timer's job begins — before
+# wait_for_network or wait_for_pacman run — so a run still waiting on DNS at
+# 22:45 counts as started, not missed. Emptiness rather than a
+# Description-derived string also survives a Description change in
+# weekly-upgrade.service.
+if ! log_today=$(journalctl --system -u "$UNIT" --since "$since" -q 2>/dev/null); then
+    echo "upgrade-remind: cannot read the system journal, giving up" >&2
+    exit 1
+fi
+state=$(systemctl --system is-active "$UNIT" 2>/dev/null)
+
+# Retry: at session start mako may not have claimed the session bus yet, and
+# a lost notification defeats the whole point of this unit. Three attempts
+# with notify-send's own error surfaced, then exit 1 — visible in
+# `systemctl --user status upgrade-remind.service` — rather than vanishing.
+notify_or_die() {
+    local title=$1 body=$2 attempt err
+    for attempt in 1 2 3; do
+        if err=$(notify-send -u critical -t 0 -a weekly-upgrade "$title" "$body" 2>&1); then
+            return 0
+        fi
+        echo "upgrade-remind: notify-send attempt $attempt/3 failed: ${err:-no output}" >&2
+        if (( attempt < 3 )); then
+            sleep 10
+        fi
+    done
+    echo "upgrade-remind: notify-send failed 3 times, notification lost" >&2
+    exit 1
+}
+
+if [[ -z $log_today ]]; then
+    notify_or_die "Package update needed" \
+        "Friday 22:00 package upgrade didn't run (laptop was off).
+Update manually:  paru -Syu"
+    exit 0
+fi
+
+# Ran today: silent while still running, or when it finished clean.
+if [[ $state == activating || $state == active ]]; then
+    exit 0
+fi
+# Success marker: weekly-upgrade.sh's final "all upgrades complete" line —
+# the two strings must stay in sync (systemctl's Result property was tested
+# and resets to "success" across reloads, so the journal is the only signal).
+if [[ $log_today == *"all upgrades complete"* ]]; then
+    exit 0
+fi
+
+notify_or_die "Package upgrade failed" \
+    "The scheduled package upgrade ran but finished with errors.
+Update manually:  paru -Syu
+Details:  journalctl -u weekly-upgrade.service"

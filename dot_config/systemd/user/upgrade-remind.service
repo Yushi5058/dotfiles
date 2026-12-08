@@ -1,0 +1,10 @@
+[Unit]
+Description=Notify when the weekly package upgrade was missed or failed
+
+[Service]
+Type=oneshot
+# When the upgrade and this reminder both elapse across a suspend/resume, let
+# the upgrade start first so the "did it run today?" check sees it — avoids a
+# false "update manually" alarm while the upgrade is actually running.
+ExecStartPre=/bin/sleep 30
+ExecStart=%h/.local/bin/upgrade-remind

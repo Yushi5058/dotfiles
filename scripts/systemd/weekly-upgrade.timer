@@ -1,13 +1,16 @@
 [Unit]
-Description=Run the weekly package upgrade every Friday at 03:00
+Description=Run the weekly package upgrade every Friday at 22:00
 
 [Timer]
-OnCalendar=Fri *-*-* 03:00:00
-# Spread start a little so we do not hit the mirrors at exactly 03:00.
+OnCalendar=Fri *-*-* 22:00:00
+# Spread start a little so we do not hit the mirrors at exactly 22:00.
+# (Kept below 22:45, when upgrade-remind.timer checks whether this ran.)
 RandomizedDelaySec=20min
 AccuracySec=1min
-# Catch up after resume / boot if 03:00 was missed (lid closed, powered off).
-Persistent=true
+# No catch-up: when Friday evening was missed (laptop off), the user-level
+# upgrade-remind.timer notifies on the next session start instead of running
+# the upgrade unattended at an arbitrary hour.
+Persistent=false
 Unit=weekly-upgrade.service
 
 [Install]

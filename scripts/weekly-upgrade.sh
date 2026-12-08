@@ -1,7 +1,8 @@
 #!/bin/bash
 # Full system upgrade: official repos as root, AUR packages as the login user.
 # Installed to /usr/local/bin/weekly-upgrade by chezmoi and run by
-# weekly-upgrade.timer (Friday 03:00, catch-up after resume).
+# weekly-upgrade.timer (Friday 22:00, no catch-up — missed runs are reported
+# by the user-level upgrade-remind.timer).
 set -uo pipefail
 
 AUR_USER="${AUR_USER:?AUR_USER not set (see weekly-upgrade.service drop-in)}"
@@ -88,6 +89,8 @@ else
 fi
 
 if (( rc == 0 )); then
+    # Exact wording: upgrade-remind treats this line as the success marker —
+    # rewording it here means rewording it there.
     log "all upgrades complete"
 else
     log "finished with errors"

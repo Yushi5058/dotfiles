@@ -1,0 +1,16 @@
+[Unit]
+Description=Notify me when the Friday 22:00 package upgrade was missed
+
+[Timer]
+# After the upgrade window (22:00 + up to 20 min RandomizedDelaySec), so a run
+# that started today is already visible to the check in upgrade-remind.
+OnCalendar=Fri *-*-* 22:45:00
+# Fire on the next session start when Friday 22:45 was missed (laptop off or
+# asleep). The upgrade itself does NOT catch up (weekly-upgrade.timer has
+# Persistent=false), so the notification asks for a manual run instead.
+Persistent=true
+AccuracySec=1min
+Unit=upgrade-remind.service
+
+[Install]
+WantedBy=timers.target
