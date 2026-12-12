@@ -60,6 +60,28 @@ Managed via chezmoi (`dot_etc/NetworkManager/conf.d/wifi_backend.conf`, applied 
 sudo systemctl restart NetworkManager
 ```
 
+### Autoconnect: NM owns it, iwd does not
+
+If NetworkManager *and* iwd both autoconnect, they race each other (seen
+Dec 2026: an `Activation: failed` retry storm interleaved with iwd
+`connect-failed` events and aborted `connecting (auto)` attempts — both
+TUIs surface the resulting errors). So NM profiles keep `autoconnect=yes`
+while iwd known-networks are set `AutoConnect=false` (persisted by iwd in
+its state dir `/var/lib/iwd/` as `.psk`/`.open`/`.8021x` — `AutoConnect` is
+a documented `[Settings]` key there). Re-apply after adding a network
+through impala directly — `<ssid-hex>` is the SSID hex-encoded and the
+suffix is the network's security type (`_psk`, `_open`, `_8021x`), per
+`iwd.network(5)`:
+
+```bash
+dbus-send --system --print-reply --dest=net.connman.iwd \
+  /net/connman/iwd/<ssid-hex>_psk org.freedesktop.DBus.Properties.Set \
+  string:net.connman.iwd.KnownNetwork string:AutoConnect variant:boolean:false
+```
+
+Revert with `variant:boolean:true`. Manual impala connects are explicit and
+work either way.
+
 ## Notes
 
 - NextDNS hostname (`#2f49ca.dns.nextdns.io`) is required for the TLS Server Name Indication (SNI) — without it DoT can't select the right NextDNS config.
