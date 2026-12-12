@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
-# Restarts bluetooth.service so ReconnectAttempts=0 in /etc/bluetooth/main.conf
-# takes effect (stops bluez background reconnects racing manual bluetui
-# connects). NOTE: the restart drops any active Bluetooth connections — the
-# config change itself only happens once.
+# Installs /etc/bluetooth/main.conf (ReconnectAttempts=0) and restarts
+# bluetooth.service so the override takes effect — stops bluez background
+# reconnects racing manual bluetui connects. NOTE: the restart drops any
+# active Bluetooth connections; the config change itself only happens once.
+#
+# The file lives under scripts/, not dot_etc: chezmoi's destination is
+# $HOME, so dot_etc only stages ~/.etc — reaching the real /etc needs an
+# explicit privileged install (same pattern as the weekly-upgrade and
+# pacman-cache-clean units).
 #
 # Chezmoi re-runs this script only when the hash below changes.
 set -euo pipefail
+trap 'echo "bluetooth: failed at line $LINENO" >&2' ERR
 
-# /etc/bluetooth/main.conf {{ include "dot_etc/bluetooth/main.conf" | sha256sum }}
+SOURCE_DIR="{{ .chezmoi.sourceDir }}"
+
+# scripts/bluetooth/main.conf {{ include "scripts/bluetooth/main.conf" | sha256sum }}
 
 if ! command -v systemctl >/dev/null 2>&1; then
-    echo "bluetooth: no systemctl, skipping restart (non-systemd environment)" >&2
+    echo "bluetooth: no systemctl, skipping (non-systemd environment)" >&2
     exit 0
 fi
 
@@ -23,10 +31,11 @@ elif [[ -t 0 ]]; then
     sudo -v
     SUDO=(sudo)
 else
-    echo "bluetooth: sudo required to restart bluetooth.service (non-interactive, no cached credentials)" >&2
+    echo "bluetooth: sudo required to install /etc/bluetooth/main.conf (non-interactive, no cached credentials)" >&2
     exit 1
 fi
 
+"${SUDO[@]}" install -Dm644 "$SOURCE_DIR/scripts/bluetooth/main.conf" /etc/bluetooth/main.conf
 "${SUDO[@]}" systemctl restart bluetooth
 "${SUDO[@]}" systemctl is-active --quiet bluetooth
-echo "bluetooth: restarted with ReconnectAttempts=0; active connections were dropped"
+echo "bluetooth: installed ReconnectAttempts=0 and restarted; active connections were dropped"
