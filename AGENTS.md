@@ -21,7 +21,7 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 
 ## Conventions
 
-- `dot_<path>` = source maps to `~/.<path>` (e.g. `dot_config/` → `~/.config/`); `dot_etc/` → `/etc` (needs `sudo chezmoi apply`).
+- `dot_<path>` = source maps to `~/.<path>` (e.g. `dot_config/` → `~/.config/`). **`dot_etc/` → `~/.etc/` — a staging area, not `/etc`** (chezmoi's destination is always `$HOME`; no config overrides it). Reaching real `/etc` needs a privileged `install` from a `.chezmoiscripts/run_onchange_*` script (pattern: `weekly-upgrade`, `pacman-cache-clean`, `bluetooth`), or a documented one-time manual copy.
 - `*.tmpl` = templated files (`dot_gitconfig.tmpl`, `dot_config/sway/config.tmpl`, `.chezmoi.toml.tmpl`) — machine vars: email, gpg_key, displays.
 - `.chezmoiscripts/run_once_*` = one-shot scripts, run during apply.
 - Package lists `dot_config/packages/base.txt` (pacman) + `aur.txt` (AUR): **alphabetical, one per line, no dupes**. After edits, verify `pacman -Qqm` foreign count matches aur.txt entries.

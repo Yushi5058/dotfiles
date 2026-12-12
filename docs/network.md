@@ -53,10 +53,14 @@ Impala TUI requires NetworkManager to use `iwd` as the Wi-Fi backend:
 wifi.backend=iwd
 ```
 
-Managed via chezmoi (`dot_etc/NetworkManager/conf.d/wifi_backend.conf`, applied with
-`sudo chezmoi apply`). Restart NetworkManager after changes:
+Source lives at `dot_etc/NetworkManager/conf.d/wifi_backend.conf`. Chezmoi's
+destination is `$HOME`, so that only stages `~/.etc/...` — the live file at
+`/etc/NetworkManager/conf.d/wifi_backend.conf` was installed manually (content
+identical). After editing the source, copy it over:
 
 ```bash
+sudo install -Dm644 ~/.etc/NetworkManager/conf.d/wifi_backend.conf \
+  /etc/NetworkManager/conf.d/wifi_backend.conf
 sudo systemctl restart NetworkManager
 ```
 
