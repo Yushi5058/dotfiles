@@ -28,12 +28,18 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 - `docs/` = detailed docs (floorp, nextdns, dfir, hardware, fresh-install). README stays a concise overview — move detail to docs/, never bloat README.
 - `dot_config/opencode/AGENTS.md` = opencode **global** behavior (caveman mode) — chezmoi-managed, not repo instructions.
 
-## Commit rules
+## Commit rules & workflow
 
 - Conventional Commits (`feat:` `fix:` `chore:` `docs:`), subject ≤ ~70 chars, only body when "why" isn't obvious.
 - Commits are GPG-signed (`gpgsign` on).
-- Push once: `git push` (origin = codeberg, `origin.pushurl` mirrors to github). `git mirror` pushes all branches + tags.
-- `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches. Opt a repo out with `git config mirror.skip true`.
+- **Everything ships through a PR — no direct pushes to `main`:**
+  1. `git checkout -b <type>/<short-desc>` from an up-to-date `main`.
+  2. Commit(s), then `git review` — internal LGTM gate, runs *before* any PR is opened.
+  3. `git push -u origin <branch>` — `origin.pushurl` puts the branch on Codeberg **and** GitHub in one push.
+  4. Open the PR on both hosts: `tea pr create -t "<title>" -d "<body>"` (from the repo dir) and `gh pr create -R Yushi5058/dotfiles --head <branch>`.
+  5. Merge **only on Codeberg**: `tea pr merge <index> -s squash` (appends `(#N)`, matches existing history). Never `gh pr merge` — a second independent merge tips GitHub ahead and breaks non-force `git-mirror-sync`.
+  6. `git-mirror-sync` (or its daily timer) replays the squash commit to GitHub, then `gh pr close --comment "merged on Codeberg as <sha>"` (squash commits don't auto-close the GitHub PR) and delete the branch locally and on both hosts.
+- `git mirror` pushes all branches + tags; `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches. Opt a repo out with `git config mirror.skip true`.
 - Never `force-push` external mirrors unless explicitly asked. `git-mirror-sync` is non-force on purpose.
 
 ## Security
