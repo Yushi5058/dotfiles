@@ -1,0 +1,104 @@
+#!/bin/bash
+# kbd-clean — disable the typing keyboard (optionally pointer devices) so the
+# laptop can be wiped down without phantom input.
+#
+# The keyboard itself is disabled, so there is no key to cancel with: the mode
+# always ends on a timer (default 60s). The power button is left alone — it is
+# handled by systemd-logind, so it still works as an escape hatch.
+#
+#   kbd-clean [seconds] [--pointer]
+#
+#   --pointer   also disable touchpad / TrackPoint / mouse
+#
+# Devices are discovered from sway at runtime, so a docked or external keyboard
+# is covered too. Power/Sleep/Video Bus/HID switch pseudo-keyboards are skipped
+# on purpose: killing them would remove the only way out if the timer ever
+# failed.
+set -uo pipefail
+
+secs=60
+pointer=0
+for arg in "$@"; do
+    case "$arg" in
+        --pointer|--all) pointer=1 ;;
+        ''|*[!0-9]*)
+            echo "usage: ${0##*/} [seconds] [--pointer]" >&2
+            exit 2
+            ;;
+        *) secs=$arg ;;
+    esac
+done
+
+if ! swaymsg -t get_inputs >/dev/null 2>&1; then
+    echo "${0##*/}: no running sway session" >&2
+    exit 1
+fi
+
+# JSON from swaymsg; no jq dependency. Pseudo-keyboards are blacklisted.
+mapfile -t keys < <(swaymsg -t get_inputs | python3 -c '
+import json, sys
+skip = {"Power Button", "Sleep Button", "Video Bus", "Intel HID events",
+        "Intel HID switches", "ThinkPad Extra Buttons"}
+for d in json.load(sys.stdin):
+    if d["type"] == "keyboard" and d["name"] not in skip:
+        print(d["identifier"])
+')
+mapfile -t pointers < <(swaymsg -t get_inputs | python3 -c '
+import json, sys
+for d in json.load(sys.stdin):
+    if d["type"] in ("pointer", "touchpad"):
+        print(d["identifier"])
+')
+
+devices=("${keys[@]}")
+(( pointer )) && devices+=("${pointers[@]}")
+
+if (( ${#devices[@]} == 0 )); then
+    echo "${0##*/}: no matching input devices in this session" >&2
+    exit 1
+fi
+
+# Single source of truth for the re-enable commands, shared by the trap and
+# the watchdog below.
+reenable=()
+for id in "${devices[@]}"; do
+    reenable+=("swaymsg input $(printf '%q' "$id") events enabled >/dev/null 2>&1 || true")
+done
+
+restore() {
+    for cmd in "${reenable[@]}"; do
+        eval "$cmd"
+    done
+    notify-send -u normal -a kbd-clean "Cleaning done" "Input re-enabled." 2>/dev/null || true
+}
+trap restore EXIT
+trap 'exit 130' INT TERM
+
+for id in "${devices[@]}"; do
+    swaymsg input "$id" events disabled >/dev/null
+done
+
+# If this script is SIGKILLed (or sway restarts mid-clean), the trap never
+# runs and input would stay dead until logout. A detached watchdog re-enables
+# anyway; running it twice is harmless.
+watchdog="${reenable[0]}"
+for cmd in "${reenable[@]:1}"; do
+    watchdog+=$'\n'"$cmd"
+done
+setsid bash -c "sleep $((secs + 3))
+$watchdog" >/dev/null 2>&1 &
+
+notify-send -u critical -t 4000 -a kbd-clean "Cleaning mode on" \
+    "Input disabled for ${secs}s. Keyboard cannot cancel; power button still works."
+
+# Countdown in <=10s steps so the last notification matches the actual wake-up.
+remaining=$secs
+while (( remaining > 0 )); do
+    step=$(( remaining < 10 ? remaining : 10 ))
+    sleep "$step"
+    remaining=$(( remaining - step ))
+    if (( remaining > 0 )); then
+        notify-send -u low -t 1500 -a kbd-clean "Cleaning" "${remaining}s left" 2>/dev/null || true
+    fi
+done
+exit 0

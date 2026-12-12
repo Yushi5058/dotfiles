@@ -23,19 +23,22 @@ cd dotfiles && ./scripts/install.sh
 
 ## Repos
 
-Main remote is **codeberg**, mirrored to **github** on every push.
+`origin` is **Codeberg**; GitHub is a push mirror. Both URLs are registered in
+`origin.pushurl`, so a normal `git push` lands on both hosts.
 
 | Remote | URL |
 |--------|-----|
-| `codeberg` (main) | `git@codeberg.org:yushi_61/dotfiles.git` |
+| `origin` | `git@codeberg.org:yushi_61/dotfiles.git` |
 | `github` (mirror) | `git@github.com:Yushi5058/dotfiles.git` |
 
-Shorthands (global gitconfig): `cb:repo` → codeberg, `gh:repo` → github. Push once:
+Pushes mirror on their own. Changes made in the Codeberg web UI (PR merges,
+branch edits) reach GitHub through the daily `git-mirror-sync` user timer.
 
-```bash
-git push codeberg main    # → codeberg + github mirror
-# or: git mirror
-```
+Other repos use the same layout: `git mirror-setup` wires `origin` + the
+GitHub push URL (idempotent, also called by the clone hook), and
+`git-mirror-sync --dry-run` shows what would be mirrored.
+
+Shorthands (global gitconfig): `cb:repo` → codeberg, `gh:repo` → github.
 
 ## Package Overview
 

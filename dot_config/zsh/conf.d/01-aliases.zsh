@@ -9,8 +9,20 @@ alias home="cd ~"
 alias c="clear"
 
 # --- Oracle 21c Podman Config ---
-# Image: Oracle Database 21.3.0 Enterprise Edition
-# ORACLE_SID is required for local SYSDBA/bequeath connections.
+# Image: localhost/oracle/database:21.3.0-ee (Oracle Database 21.3.0 Enterprise Edition)
+# Data volume: oracle21c_data. ORACLE_SID is required for local SYSDBA/bequeath connections.
+ORACLE_IMAGE=localhost/oracle/database:21.3.0-ee
+# Container is not defined yet (only image + volume exist): create it once here.
+oracle-init() {
+    read -s "?Enter Oracle SYS password: " ora_pass || return 1
+    podman run -d --name oracle21c --hostname oracle21c \
+        -p 1521:1521 -p 5500:5500 \
+        -e ORACLE_PWD="$ora_pass" \
+        --shm-size=2g \
+        -v oracle21c_data:/opt/oracle/oradata \
+        --restart unless-stopped \
+        "$ORACLE_IMAGE"
+}
 alias oracle-sql='podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB sqlplus "$@"'
 alias oracle-rman='podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB rman "$@"'
 alias oracle-sys='rlwrap podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB sqlplus / as sysdba'
@@ -26,17 +38,27 @@ oracle-status() {
 # Discord (XWayland: avoids Wayland renderer reloads)
 alias discord='command discord --ozone-platform=x11'
 
-# MSSQL
-alias mssql-start='podman start mssql-scolarite'
-alias mssql-stop='podman stop mssql-scolarite'
+# MSSQL (project: asclepius). Local image is 2025-latest, data volume asclepius-mssql-data.
+MSSQL_CONTAINER=mssql-asclepius
+MSSQL_IMAGE=mcr.microsoft.com/mssql/server:2025-latest
+alias mssql-start='podman start mssql-asclepius'
+alias mssql-stop='podman stop mssql-asclepius'
 mssql-sql() {
-    if ! podman ps -a --format '{{.Names}}' | grep -qx mssql-scolarite; then
-        read -s "?Enter SA password: " sa_pass && podman run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=$sa_pass" \
-           -p 1433:1433 --name mssql-scolarite --hostname mssql-scolarite \
-           -d mcr.microsoft.com/mssql/server:2022-latest
+    if ! podman ps -a --format '{{.Names}}' | grep -qx "$MSSQL_CONTAINER"; then
+        read -s "?Enter SA password: " sa_pass || return 1
+        podman run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=$sa_pass" \
+           -e "MSSQL_PID=Developer" \
+           -p 1433:1433 --name "$MSSQL_CONTAINER" --hostname "$MSSQL_CONTAINER" \
+           -v asclepius-mssql-data:/var/opt/mssql \
+           --restart unless-stopped \
+           -d "$MSSQL_IMAGE"
     fi
-    podman start mssql-scolarite
+    podman start "$MSSQL_CONTAINER"
 }
+
+# Ollama (native systemd service, CPU-only host). Models sized for 16 GB RAM.
+alias ollama-status='systemctl status ollama --no-pager && ollama list'
+alias deepseek='ollama run deepseek-r1:8b'
 
 # Android/Waydroid
 alias android-on="sudo systemctl start waydroid-container && waydroid show-full-ui"

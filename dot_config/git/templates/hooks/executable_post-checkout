@@ -1,20 +1,10 @@
 #!/bin/sh
-# Auto-mirror: when a repo is cloned from Codeberg, push to GitHub too.
-origin_url=$(git remote get-url origin 2>/dev/null) || exit 0
-
-case "$origin_url" in
-  *codeberg.org*) ;;
-  *) exit 0 ;;
-esac
-
-repo=$(basename "$origin_url" .git)
-
-# Add Codeberg as a push URL if missing.
-if ! git remote get-url --push origin 2>/dev/null | grep -q 'codeberg.org'; then
-  git remote set-url --add --push origin "git@codeberg.org:yushi_61/${repo}.git"
-fi
-
-# Add GitHub as a secondary push URL if missing.
-if ! git remote get-url --push origin 2>/dev/null | grep -q 'github.com'; then
-  git remote set-url --add --push origin "git@github.com:Yushi5058/${repo}.git"
-fi
+# Ensure a clone is wired for the Codeberg -> GitHub mirror.
+#
+# The old version of this hook appended push URLs by hand and pushed only to
+# GitHub once it had added a pushurl (a pushurl replaces the fetch URL for
+# pushes). git-mirror-setup owns that logic now: it is idempotent, skips
+# repos whose remotes belong to someone else, and never blocks the checkout.
+command -v git-mirror-setup >/dev/null 2>&1 || exit 0
+git-mirror-setup --quiet || exit 0
+exit 0

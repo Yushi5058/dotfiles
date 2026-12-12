@@ -1,0 +1,14 @@
+[Unit]
+Description=Daily Codeberg -> GitHub mirror sync
+
+[Timer]
+# Catches PR merges and branch edits made on the Codeberg web UI, which never
+# pass through a local push (origin.pushurl only mirrors local pushes).
+OnCalendar=*-*-* 07:30:00
+# Laptop is often off at 07:30; run on the next boot instead of skipping a day.
+Persistent=true
+RandomizedDelaySec=15min
+Unit=git-mirror-sync.service
+
+[Install]
+WantedBy=timers.target

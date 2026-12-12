@@ -2,10 +2,10 @@
 
 ## Project overview
 
-Personal dotfiles managed with **chezmoi**. Repo mirrors codeberg → github on every push.
+Personal dotfiles managed with **chezmoi**. Codeberg is `origin`, GitHub is a push mirror.
 
-- Main remote: `codeberg` (`git@codeberg.org:yushi_61/dotfiles.git`)
-- Mirror remote: `github` (`git@github.com:Yushi5058/dotfiles.git`)
+- Origin: `git@codeberg.org:yushi_61/dotfiles.git` (also in `origin.pushurl`)
+- Mirror: `github` (`git@github.com:Yushi5058/dotfiles.git`)
 - Source dir: `~/local/share/chezmoi` (chezmoi source of truth, target `$HOME`)
 
 ## Commands
@@ -32,8 +32,9 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 
 - Conventional Commits (`feat:` `fix:` `chore:` `docs:`), subject ≤ ~70 chars, only body when "why" isn't obvious.
 - Commits are GPG-signed (`gpgsign` on).
-- Push once: `git push codeberg main` (dual pushurl mirrors to github). `git mirror` alias does the same.
-- Never `force-push` external mirrors unless explicitly asked.
+- Push once: `git push` (origin = codeberg, `origin.pushurl` mirrors to github). `git mirror` pushes all branches + tags.
+- `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches.
+- Never `force-push` external mirrors unless explicitly asked. `git-mirror-sync` is non-force on purpose.
 
 ## Security
 

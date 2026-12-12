@@ -1,0 +1,149 @@
+#!/bin/bash
+# git-mirror-setup — make Codeberg the origin and GitHub a push mirror.
+#
+# Layout enforced:
+#   origin          fetch/push  git@codeberg.org:<cb-owner>/<repo>.git
+#   origin.pushurl  codeberg URL + github URL  (git push hits both)
+#   github          fetch/push  git@github.com:<gh-owner>/<repo>.git
+#   <branch>        tracks origin/<branch>
+#
+# Idempotent: works on a fresh `git init`, an existing clone, or a repo that
+# still uses the old `codeberg`/`github` remote names (codeberg is renamed to
+# origin). Repos whose remotes belong to someone else (upstream checkouts) are
+# left untouched.
+#
+#   git mirror-setup [--repo DIR] [--dry-run] [--quiet]
+#
+# Owners can be overridden with GIT_MIRROR_CODEBERG_OWNER and
+# GIT_MIRROR_GITHUB_OWNER.
+set -uo pipefail
+
+cb_owner=${GIT_MIRROR_CODEBERG_OWNER:-yushi_61}
+gh_owner=${GIT_MIRROR_GITHUB_OWNER:-Yushi5058}
+
+repo=$PWD
+dry=0
+quiet=0
+while (( $# )); do
+    case "$1" in
+        --repo) repo=${2:?--repo needs a directory}; shift 2 ;;
+        --dry-run) dry=1; shift ;;
+        -q|--quiet) quiet=1; shift ;;
+        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "${0##*/}: unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+
+say() { (( quiet )) || printf '%s\n' "$@"; }
+run() {
+    if (( dry )); then
+        printf 'would: %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+cd "$repo" 2>/dev/null || { echo "${0##*/}: not a directory: $repo" >&2; exit 1; }
+git rev-parse --git-dir >/dev/null 2>&1 || {
+    echo "${0##*/}: not a git repository: $PWD" >&2
+    exit 1
+}
+
+# owner/repo from any git URL shape (scp, ssh://, https://, git://).
+slug_from_url() {
+    local u=${1%.git} host rest
+    case $u in
+        *://*) rest=${u#*://}; rest=${rest#*@}; host=${rest%%/*}; rest=${rest#*/} ;;
+        *@*:*) rest=${u#*@}; host=${rest%%:*}; rest=${rest#*:} ;;
+        *:*)   host=${u%%:*}; rest=${rest#*:} ;;
+        *) return 1 ;;
+    esac
+    host=${host##*@}
+    [[ -n $rest && $rest == */* ]] || return 1
+    printf '%s\n' "$rest"
+}
+
+remote_url() { git remote get-url "$1" 2>/dev/null; }
+
+# Prefer origin (it is the branch tracking remote), then the old codeberg
+# name, then the github mirror. Fall back to the directory name for repos
+# that have no remote yet.
+slug=
+name=
+origin_url=$(remote_url origin)
+codeberg_url=$(remote_url codeberg)
+github_url=$(remote_url github)
+
+for u in "$origin_url" "$codeberg_url" "$github_url"; do
+    [[ -n $u ]] || continue
+    s=$(slug_from_url "$u") || continue
+    [[ -n $s ]] || continue
+    slug=$s
+    name=${s#*/}
+    break
+done
+
+if [[ -z $slug ]]; then
+    name=$(basename "$PWD")
+fi
+
+slug_owner=${slug%%/*}
+if [[ -n $slug && $slug_owner != "$cb_owner" && $slug_owner != "$gh_owner" ]]; then
+    say "skip $(basename "$PWD"): remote belongs to $slug_owner, not mirroring"
+    exit 0
+fi
+
+cb_url="git@codeberg.org:${cb_owner}/${name}.git"
+gh_url="git@github.com:${gh_owner}/${name}.git"
+
+# Converting a GitHub-first repo is only safe when the Codeberg repo exists;
+# a bare `git push` would otherwise fail on origin. Check before rewriting.
+if [[ -n $origin_url && -z $codeberg_url ]] && [[ $origin_url == *github.com* ]]; then
+    if ! timeout 10 git ls-remote --exit-code "$cb_url" HEAD >/dev/null 2>&1; then
+        say "skip ${name}: no Codeberg repo at ${cb_url} (create it, then rerun)"
+        exit 0
+    fi
+fi
+
+# origin -> codeberg (rename the legacy remote instead of duplicating it)
+if [[ -n $origin_url ]]; then
+    run git remote set-url origin "$cb_url"
+elif [[ -n $codeberg_url ]]; then
+    run git remote rename codeberg origin
+    run git remote set-url origin "$cb_url"
+else
+    run git remote add origin "$cb_url"
+fi
+
+# Push URLs: both hosts. Clearing first keeps repeated runs idempotent and
+# drops stale entries from older manual setups.
+if (( ! dry )); then
+    git config --unset-all remote.origin.pushurl 2>/dev/null || true
+    git remote set-url --add --push origin "$cb_url"
+    git remote set-url --add --push origin "$gh_url"
+else
+    echo "would: reset remote.origin.pushurl to $cb_url + $gh_url"
+fi
+
+# github remains a normal remote for fetching mirror state explicitly.
+if [[ -n $github_url ]]; then
+    run git remote set-url github "$gh_url"
+else
+    run git remote add github "$gh_url"
+fi
+if (( ! dry )); then
+    git config --unset-all remote.github.pushurl 2>/dev/null || true
+fi
+
+# Point the checked-out branch at the Codeberg branch when it exists.
+branch=$(git symbolic-ref --short -q HEAD) || branch=
+tracking=
+if [[ -n $branch ]] && git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    run git branch --set-upstream-to "origin/$branch" "$branch" >/dev/null
+    tracking=$branch
+fi
+
+say "origin  $cb_url"
+say "mirror  $gh_url  (push)"
+[[ -n $tracking ]] && say "branch  $tracking -> origin/$tracking"
+exit 0

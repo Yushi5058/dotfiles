@@ -1,0 +1,109 @@
+#!/bin/bash
+# git-mirror-sync — push Codeberg state to the GitHub mirror for known repos.
+#
+# Local pushes already reach both hosts through origin.pushurl. This covers
+# changes made on the Codeberg web UI (PR merges, branch edits): it fetches
+# origin and pushes every Codeberg branch and tag to the `github` remote,
+# including branches that are not checked out locally.
+#
+# Non-force on purpose: if GitHub diverged, the push fails and the repo is
+# reported instead of silently rewriting the mirror.
+#
+#   git-mirror-sync [--roots "DIR ..."] [--dry-run] [--prune]
+#
+#   --prune   delete GitHub branches that no longer exist on Codeberg
+#
+# Roots default to ~/Documents, ~/src and the chezmoi source dir; override
+# with GIT_MIRROR_ROOTS. Repos whose origin is not a codeberg/<owner> remote
+# are skipped, so upstream checkouts stay untouched.
+set -uo pipefail
+
+cb_owner=${GIT_MIRROR_CODEBERG_OWNER:-yushi_61}
+roots=${GIT_MIRROR_ROOTS:-"$HOME/Documents $HOME/src $HOME/.local/share/chezmoi"}
+dry=0
+prune=0
+while (( $# )); do
+    case "$1" in
+        --roots) roots=${2:?--roots needs a value}; shift 2 ;;
+        --dry-run) dry=1; shift ;;
+        --prune) prune=1; shift ;;
+        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "${0##*/}: unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+
+# One run at a time (timer + manual), even when a fetch is slow.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/git-mirror-sync.lock" 2>/dev/null || exit 0
+flock -n 9 || { echo "git-mirror-sync: another run is active"; exit 0; }
+
+failed=()
+synced=0
+skipped=0
+
+repo_ok() {
+    local repo=$1 url
+    url=$(git -C "$repo" remote get-url origin 2>/dev/null) || return 1
+    [[ $url =~ codeberg\.org[:/]"$cb_owner"/ ]] || return 1
+    git -C "$repo" remote get-url github >/dev/null 2>&1 || return 1
+    return 0
+}
+
+mirror() {
+    local repo=$1 name
+    name=${repo##*/}
+
+    if (( dry )); then
+        echo "would sync: $repo"
+        return 0
+    fi
+
+    if ! timeout 120 git -C "$repo" fetch --quiet --prune origin; then
+        echo "FAIL fetch: $repo" >&2
+        failed+=("$name (fetch)")
+        return 1
+    fi
+
+    local args=(push --quiet github)
+    local refs=() ref b
+    while IFS= read -r ref; do
+        [[ $ref == refs/remotes/origin/HEAD ]] && continue
+        b=${ref#refs/remotes/origin/}
+        [[ -n $b ]] && refs+=("refs/remotes/origin/$b:refs/heads/$b")
+    done < <(git -C "$repo" for-each-ref --format='%(refname)' refs/remotes/origin/)
+    if (( ${#refs[@]} == 0 )); then
+        echo "skip (no origin refs): $repo"
+        return 0
+    fi
+    args+=("${refs[@]}" --tags)
+    (( prune )) && args+=(--prune)
+    if ! timeout 120 git -C "$repo" "${args[@]}"; then
+        echo "FAIL push: $repo" >&2
+        failed+=("$name (push)")
+        return 1
+    fi
+
+    echo "synced: $repo"
+    (( synced++ ))
+}
+
+while IFS= read -r gitdir; do
+    repo=${gitdir%/.git}
+    if repo_ok "$repo"; then
+        mirror "$repo" || true
+    else
+        (( skipped++ ))
+    fi
+done < <(for root in $roots; do
+             [ -d "$root" ] || continue
+             find "$root" -maxdepth 3 -name .git -type d -not -path '*/.git/*'
+         done | sort -u)
+
+echo "done: $synced synced, ${#failed[@]} failed, $skipped skipped"
+if (( ${#failed[@]} )); then
+    printf '  %s\n' "${failed[@]}"
+    command -v notify-send >/dev/null 2>&1 &&
+        notify-send -u critical -a git-mirror-sync "GitHub mirror sync failed" \
+            "${#failed[@]} repo(s): ${failed[*]}"
+    exit 1
+fi
+exit 0

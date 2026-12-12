@@ -1,0 +1,10 @@
+[Unit]
+Description=Mirror Codeberg repositories to their GitHub remotes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/git-mirror-sync
+# A slow or offline run must not pile up behind the timer.
+TimeoutStartSec=30min

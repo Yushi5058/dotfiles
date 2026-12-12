@@ -53,6 +53,11 @@ exec_always ~/.azotebg
 # swaylock effects (aur)
          bindsym $mod+shift+x exec swaylock --clock --indicator
 
+# Cleaning mode: disables the typing keyboard (and with Ctrl, pointer devices)
+# so the laptop can be wiped down. Ends on a timer; power button still works.
+bindsym $mod+shift+F12 exec ~/.local/bin/kbd-clean 60
+bindsym $mod+Ctrl+F12 exec ~/.local/bin/kbd-clean 90 --pointer
+
 ### Input configuration
 #
 input type:keyboard {
