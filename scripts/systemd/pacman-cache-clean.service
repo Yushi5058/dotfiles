@@ -1,0 +1,16 @@
+[Unit]
+Description=Remove stale pacman download temp dirs from cache
+Documentation=man:pacman(8)
+After=local-fs.target
+ConditionPathIsDirectory=/var/cache/pacman/pkg
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+# Delete rules, their mtime guards and the db.lck check are documented
+# in the helper itself.
+ExecStart=/usr/local/bin/pacman-cache-clean
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

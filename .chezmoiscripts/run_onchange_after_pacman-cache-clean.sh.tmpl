@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Installs the pacman cache temp-dir cleanup helper and its daily timer
+# (root-owned):
+#   /usr/local/bin/pacman-cache-clean
+#   /etc/systemd/system/pacman-cache-clean.{service,timer}
+# then enables the timer and runs one immediate cleanup pass.
+#
+# Chezmoi re-runs this script only when the hashes below change.
+set -euo pipefail
+trap 'echo "pacman-cache-clean: failed at line $LINENO" >&2' ERR
+
+SOURCE_DIR="{{ .chezmoi.sourceDir }}"
+
+# File hashes (chezmoi uses these to detect changes):
+# pacman-cache-clean.sh      {{ include "scripts/pacman-cache-clean.sh" | sha256sum }}
+# pacman-cache-clean.service {{ include "scripts/systemd/pacman-cache-clean.service" | sha256sum }}
+# pacman-cache-clean.timer   {{ include "scripts/systemd/pacman-cache-clean.timer" | sha256sum }}
+
+if ! command -v systemctl >/dev/null 2>&1; then
+    echo "pacman-cache-clean: no systemctl, skipping (non-systemd environment)" >&2
+    exit 0
+fi
+
+if [[ $EUID -eq 0 ]]; then
+    SUDO=()
+elif sudo -n true 2>/dev/null; then
+    SUDO=(sudo)
+elif [[ -t 0 ]]; then
+    # Interactive apply: ask once, later calls reuse the timestamp.
+    sudo -v
+    SUDO=(sudo)
+else
+    echo "pacman-cache-clean: sudo required to install system units (non-interactive, no cached credentials)" >&2
+    exit 1
+fi
+
+# Helper first: verify below resolves the unit's ExecStart against it.
+"${SUDO[@]}" install -Dm755 "$SOURCE_DIR/scripts/pacman-cache-clean.sh"    /usr/local/bin/pacman-cache-clean
+"${SUDO[@]}" install -Dm644 "$SOURCE_DIR/scripts/systemd/pacman-cache-clean.service" /etc/systemd/system/pacman-cache-clean.service
+"${SUDO[@]}" install -Dm644 "$SOURCE_DIR/scripts/systemd/pacman-cache-clean.timer"   /etc/systemd/system/pacman-cache-clean.timer
+
+"${SUDO[@]}" systemctl daemon-reload
+
+# Catch a bad unit before enabling it.
+if command -v systemd-analyze >/dev/null 2>&1; then
+    "${SUDO[@]}" systemd-analyze verify \
+        /etc/systemd/system/pacman-cache-clean.service \
+        /etc/systemd/system/pacman-cache-clean.timer
+fi
+
+"${SUDO[@]}" systemctl enable pacman-cache-clean.timer >/dev/null
+"${SUDO[@]}" systemctl restart pacman-cache-clean.timer
+
+# One immediate cleanup pass. Its failure still surfaces as a failed unit
+# in the journal and does not invalidate the installed timer, so it must
+# not fail the apply.
+"${SUDO[@]}" systemctl start pacman-cache-clean.service || true
+
+echo "pacman-cache-clean: installed; next runs:"
+systemctl list-timers pacman-cache-clean.timer --no-pager || true
