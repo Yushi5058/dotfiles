@@ -7,6 +7,12 @@
 #   ran, ok/running          -> silent
 #   ran, failed              -> "update manually" + journal hint
 #
+# If the run is still going when this fires (both timers elapse across the
+# same suspend/resume, so they start together on wake), wait up to 15 min
+# for it — judging mid-run would let a failure that lands right after the
+# check go unreported, which is exactly what happened on the 2026-12-12
+# wake: reminder exited silent at 07:42, AUR step failed at 07:44.
+#
 # Window = most recent Friday 22:00 .. now (catch-up fires may come days
 # later, so "today" is not always the run's day).
 #
@@ -31,6 +37,24 @@ while (( since > now )) || (( $(date -d "$d" +%u) != 5 )); do
 done
 since=$(date -d "$d 22:00" '+%F %T')
 
+# True while the upgrade unit is still running.
+unit_busy() {
+    [[ $1 == activating || $1 == active ]]
+}
+
+# The upgrade may already be running when this fires (see header): wait for
+# it to finish before capturing the journal — the success marker is written
+# at the END of the run, so a mid-run capture could never see it. Capped at
+# 15 min so a hung upgrade cannot pin this oneshot forever.
+state=$(systemctl --system is-active "$UNIT" 2>/dev/null)
+if unit_busy "$state"; then
+    for _ in {1..60}; do
+        sleep 15
+        state=$(systemctl --system is-active "$UNIT" 2>/dev/null)
+        unit_busy "$state" || break
+    done
+fi
+
 # systemctl's unit timestamps (ExecMainStartTimestamp, ActiveEnterTimestamp,
 # ...) are in-memory only and come back empty after reloads — the journal is
 # the reliable record of whether the window's run happened. Captured to a
@@ -48,7 +72,6 @@ if ! log_today=$(journalctl --system -u "$UNIT" --since "$since" -q 2>/dev/null)
     echo "upgrade-remind: cannot read the system journal, giving up" >&2
     exit 1
 fi
-state=$(systemctl --system is-active "$UNIT" 2>/dev/null)
 
 # Retry: at session start mako may not have claimed the session bus yet, and
 # a lost notification defeats the whole point of this unit. Three attempts
@@ -76,8 +99,10 @@ Update manually:  paru -Syu"
     exit 0
 fi
 
-# Ran today: silent while still running, or when it finished clean.
-if [[ $state == activating || $state == active ]]; then
+# Still running after the wait cap: a genuinely long build, not a failure
+# this oneshot can judge — silent (a failure within the cap was reported
+# above).
+if unit_busy "$state"; then
     exit 0
 fi
 # Success marker: weekly-upgrade.sh's final "all upgrades complete" line —
