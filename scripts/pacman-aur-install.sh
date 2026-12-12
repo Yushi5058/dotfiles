@@ -22,8 +22,16 @@ if [[ $EUID -ne 0 ]]; then
     exec sudo -n -- "$SELF" "$@"
 fi
 
-# paru's sudo keepalive probe passes no arguments.
+# paru's sudo keepalive probe passes no arguments; newer paru passes -v
+# (mirroring `sudo -v`/`--validate`) — seen live: paru aborted the weekly
+# AUR step with "refusing command '-v'". Nothing to validate under a
+# NOPASSWD rule, so acknowledge and exit, but only as the sole argument so
+# a hypothetical combined invocation still fails visibly instead of
+# silently skipping the real pacman work.
 if [[ $# -eq 0 ]]; then
+    exit 0
+fi
+if [[ $# -eq 1 && ( $1 == -v || $1 == --validate ) ]]; then
     exit 0
 fi
 
