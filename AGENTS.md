@@ -33,7 +33,7 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 - Conventional Commits (`feat:` `fix:` `chore:` `docs:`), subject ≤ ~70 chars, only body when "why" isn't obvious.
 - Commits are GPG-signed (`gpgsign` on).
 - Push once: `git push` (origin = codeberg, `origin.pushurl` mirrors to github). `git mirror` pushes all branches + tags.
-- `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches.
+- `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches. Opt a repo out with `git config mirror.skip true`.
 - Never `force-push` external mirrors unless explicitly asked. `git-mirror-sync` is non-force on purpose.
 
 ## Security

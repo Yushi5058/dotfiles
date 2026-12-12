@@ -15,7 +15,8 @@
 #
 # Roots default to ~/Documents, ~/src and the chezmoi source dir; override
 # with GIT_MIRROR_ROOTS. Repos whose origin is not a codeberg/<owner> remote
-# are skipped, so upstream checkouts stay untouched.
+# are skipped, so upstream checkouts stay untouched; `git config mirror.skip
+# true` opts a single repo out entirely.
 set -uo pipefail
 
 cb_owner=${GIT_MIRROR_CODEBERG_OWNER:-yushi_61}
@@ -42,6 +43,9 @@ skipped=0
 
 repo_ok() {
     local repo=$1 url
+    # Per-repo opt-out for checkouts that are intentionally not mirrored
+    # (dead Codeberg repos, third-party imports, scratch work).
+    [[ $(git -C "$repo" config --bool mirror.skip 2>/dev/null) == true ]] && return 1
     url=$(git -C "$repo" remote get-url origin 2>/dev/null) || return 1
     [[ $url =~ codeberg\.org[:/]"$cb_owner"/ ]] || return 1
     git -C "$repo" remote get-url github >/dev/null 2>&1 || return 1
