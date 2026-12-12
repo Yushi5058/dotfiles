@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Restarts bluetooth.service so ReconnectAttempts=0 in /etc/bluetooth/main.conf
+# takes effect (stops bluez background reconnects racing manual bluetui
+# connects). NOTE: the restart drops any active Bluetooth connections — the
+# config change itself only happens once.
+#
+# Chezmoi re-runs this script only when the hash below changes.
+set -euo pipefail
+
+# /etc/bluetooth/main.conf {{ include "dot_etc/bluetooth/main.conf" | sha256sum }}
+
+if ! command -v systemctl >/dev/null 2>&1; then
+    echo "bluetooth: no systemctl, skipping restart (non-systemd environment)" >&2
+    exit 0
+fi
+
+if [[ $EUID -eq 0 ]]; then
+    SUDO=()
+elif sudo -n true 2>/dev/null; then
+    SUDO=(sudo)
+elif [[ -t 0 ]]; then
+    # Interactive apply: ask once, later calls reuse the timestamp.
+    sudo -v
+    SUDO=(sudo)
+else
+    echo "bluetooth: sudo required to restart bluetooth.service (non-interactive, no cached credentials)" >&2
+    exit 1
+fi
+
+"${SUDO[@]}" systemctl restart bluetooth
+"${SUDO[@]}" systemctl is-active --quiet bluetooth
+echo "bluetooth: restarted with ReconnectAttempts=0; active connections were dropped"
