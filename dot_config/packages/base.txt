@@ -90,6 +90,7 @@ reflector
 ripgrep
 rlwrap
 rust
+shellcheck
 slurp
 sof-firmware
 starship

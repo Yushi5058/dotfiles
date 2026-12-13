@@ -8,15 +8,19 @@
 set -e
 
 ARCHIVE="/tmp/migration-$(date +%Y%m%d-%H%M%S).7z"
-ITEMS="Documents .config/floorp .ssh .gnupg"
+ITEMS=(Documents .config/floorp .ssh .gnupg)
 
 echo "=== Migration Packer ==="
 echo ""
 
-missing=0
-for item in $ITEMS; do
-    if [ -d ~/"$item" ]; then
+paths=()
+for item in "${ITEMS[@]}"; do
+    # One expansion for the check and the archive argument: `~` and $HOME can
+    # disagree (HOME overridden in a container/service context).
+    path="$HOME/$item"
+    if [ -d "$path" ]; then
         echo "  [✓] ~/$item"
+        paths+=("$path")
     else
         echo "  [ ] ~/$item (not found)"
     fi
@@ -24,7 +28,11 @@ done
 
 echo ""
 echo "[*] Creating 7z archive..."
-if ! 7z a -mx=3 "$ARCHIVE" $(for d in $ITEMS; do [ -d ~/"$d" ] && echo ~/"$d"; done) >/dev/null; then
+if (( ${#paths[@]} == 0 )); then
+    echo "[-] Nothing to pack"
+    exit 1
+fi
+if ! 7z a -mx=3 "$ARCHIVE" "${paths[@]}" >/dev/null; then
     echo "[-] Failed to create archive"
     exit 1
 fi

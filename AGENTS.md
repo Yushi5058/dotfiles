@@ -15,6 +15,7 @@ chezmoi apply --dry-run --exclude=scripts   # verify changes without touching $H
 chezmoi apply                               # apply managed files to $HOME
 chezmoi update                              # pull & apply from remote
 bash -n <script.sh>                         # syntax-check any script before commit
+./tests/run.sh                              # full test suite (syntax, shellcheck, templates, units, CI gate)
 ```
 
 Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent — skips already-installed packages, needs interactive sudo on first run).
@@ -25,6 +26,7 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 - `*.tmpl` = templated files (`dot_gitconfig.tmpl`, `dot_config/sway/config.tmpl`, `.chezmoi.toml.tmpl`) — machine vars: email, gpg_key, displays.
 - `.chezmoiscripts/run_once_*` = one-shot scripts, run during apply.
 - Package lists `dot_config/packages/base.txt` (pacman) + `aur.txt` (AUR): **alphabetical, one per line, no dupes**. After edits, verify `pacman -Qqm` foreign count matches aur.txt entries.
+- `tests/run.sh` must pass before a PR is opened; CI (`.github/workflows/ci.yml`, `.forgejo/workflows/ci.yml`) runs the same script, so green locally = green there. Details in `docs/testing.md`.
 - `docs/` = detailed docs (floorp, nextdns, dfir, hardware, fresh-install). README stays a concise overview — move detail to docs/, never bloat README.
 - `dot_config/opencode/AGENTS.md` = opencode **global** behavior (caveman mode) — chezmoi-managed, not repo instructions.
 

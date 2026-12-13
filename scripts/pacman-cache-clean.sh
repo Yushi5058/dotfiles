@@ -22,9 +22,52 @@
 set -euo pipefail
 trap 'echo "pacman-cache-clean: failed at line $LINENO" >&2' ERR
 
-if [[ -e /var/lib/pacman/db.lck ]]; then
+# Overridable only so tests can point the sweep at a throwaway directory; the
+# defaults are what the installed unit uses (no environment is set for it).
+CACHE_DIR="${PACMAN_CACHE_DIR:-/var/cache/pacman/pkg}"
+DB_LOCK="${PACMAN_DB_LOCK:-/var/lib/pacman/db.lck}"
+
+# The delete rule below is `rm -rf --`, so the directory is resolved and checked
+# before find runs. readlink -f defeats a symlinked override (a test seam that
+# points at / would otherwise slip past the name check). Rejected: non-absolute
+# paths (they would sweep the caller's cwd), `/`, and the top-level system
+# directories even when they look plausible — the only sane target is a pacman
+# cache dir. (An empty override is not reachable, `:-` falls back to the
+# default above.)
+case "$CACHE_DIR" in
+    /*) ;;
+    *)
+        echo "pacman-cache-clean: refusing non-absolute cache dir '$CACHE_DIR'" >&2
+        exit 1
+        ;;
+esac
+# `.` and `..` segments would let the string checks below be bypassed
+# ("/var/../tmp" is not literally "/tmp" but resolves to it).
+case "/$CACHE_DIR/" in
+    */./* | */../*)
+        echo "pacman-cache-clean: refusing cache dir with dot segments '$CACHE_DIR'" >&2
+        exit 1
+        ;;
+esac
+if resolved="$(readlink -f -- "$CACHE_DIR" 2>/dev/null)" && [[ -n "$resolved" ]]; then
+    CACHE_DIR="$resolved"
+fi
+case "$CACHE_DIR" in
+    / | /bin | /boot | /dev | /etc | /home | /lib | /lib64 | /mnt | /opt | /proc | /root \
+        | /run | /sbin | /srv | /sys | /tmp | /usr | /var)
+        echo "pacman-cache-clean: refusing system directory '$CACHE_DIR'" >&2
+        exit 1
+        ;;
+esac
+
+if [[ -e "$DB_LOCK" ]]; then
     exit 0
 fi
 
-find /var/cache/pacman/pkg -mindepth 1 -maxdepth 1 -type d -name 'download-*' -empty -mmin +60 -delete || true
-find /var/cache/pacman/pkg -mindepth 1 -maxdepth 1 -type d -name 'download-*' -mtime +0 -exec rm -rf -- {} +
+# Mirrors the unit's ConditionPathIsDirectory: nothing to sweep, nothing to do.
+if [[ ! -d "$CACHE_DIR" ]]; then
+    exit 0
+fi
+
+find "$CACHE_DIR" -xdev -mindepth 1 -maxdepth 1 -type d -name 'download-*' -empty -mmin +60 -delete || true
+find "$CACHE_DIR" -xdev -mindepth 1 -maxdepth 1 -type d -name 'download-*' -mtime +0 -exec rm -rf -- {} +
