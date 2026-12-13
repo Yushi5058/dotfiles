@@ -102,6 +102,39 @@ Swap per-request without editing config:
 :CodeCompanionChat adapter=gemini_web model=gemini-4-hydrogen
 ```
 
+## OpenRouter (opt-in second adapter)
+
+The Gemini proxy is the default but has two limits: it serves Gemini models
+only, and it self-blocks while the Floorp web chat is focused. OpenRouter
+covers both — same keymap space, on demand:
+
+| Item | Value |
+|---|---|
+| Keymap | `<leader>ar` — opens a chat with `adapter=openrouter` |
+| Adapter | built-in `openrouter`, extended only to honour `OPENROUTER_MODEL` |
+| Key | `OPENROUTER_API_KEY`, read from the environment at request time |
+| Model list | fetched live from `https://openrouter.ai/api/v1/models` |
+
+The key is **never committed**. It belongs in the chezmoi-ignored secrets file,
+which `.chezmoiignore` keeps out of the repo:
+
+```bash
+# ~/.config/zsh/conf.d/99-secrets.zsh
+export OPENROUTER_API_KEY=sk-or-v1-...
+```
+
+`~/.zshrc` sources that file when it exists, so a new shell picks it up.
+Neovim inherits the environment at startup: restart it (or run
+`:let $OPENROUTER_API_KEY = "sk-or-v1-…"` in the current instance) after
+adding the key. Optionally pin a model instead of the adapter default:
+
+```bash
+export OPENROUTER_MODEL=openrouter/auto
+```
+
+With no key exported, `<leader>ar` notifies instead of opening a chat that
+would fail authentication; chat/inline stay on `gemini_web` regardless.
+
 `choices` pins the model list so the adapter never calls `models_endpoint` on open.
 
 ## Gemini idle (one chat at a time)
