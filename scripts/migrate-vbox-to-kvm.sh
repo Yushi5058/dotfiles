@@ -34,7 +34,6 @@ WIN_VCPU=2             # matches VBox
 VIRTIO_ISO="/home/yushi61/Downloads/virtio-win-0.1.285.iso"
 OVMF_CODE_SECBOOT="/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd"
 OVMF_VARS="/usr/share/edk2/x64/OVMF_VARS.4m.fd"
-OVMF_CODE="/usr/share/edk2/x64/OVMF_CODE.4m.fd"   # used by existing 'kali'
 Q35="pc-q35-11.0"                                 # matches existing runtime
 NET="default"
 
@@ -88,16 +87,6 @@ phase_install() {
   virsh --connect qemu:///system net-list --all
 }
 
-make_dst_dir() { mkdir -p "$(dirname "$1")"; }
-
-convert_one() {
-  local src="$1" dst="$2" label="$2"
-  mkdir -p "$(dirname "$DST")"
-  if [[ -f "$DST" ]]; then warn "dest exists, skipping: $DST"; return 0; fi
-  c "Converting -> $DST  (-c compressed qcow2, progress on)"
-  qemu-img convert -p -c -O qcow2 "$SRC" "$DST"
-  qemu-img info "$DST" | sed 's/^/  /'
-}
 
 phase_convert() {
   c "Phase 2 — convert disks to qcow2 (no sudo; dest under ~/VMs)"

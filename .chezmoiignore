@@ -1,5 +1,10 @@
 scripts
 dot_config/nvim/nvim-pack-lock.json
+# test suite + CI definitions are repo-only: never deployed into $HOME
+tests
+.github
+.forgejo
+.woodpecker.yaml
 # opencode secrets + runtime — never commit
 dot_config/opencode/service.json
 dot_config/opencode/opencode.json

@@ -1,0 +1,30 @@
+name: ci
+
+# Codeberg-native counterpart of .github/workflows/ci.yml. Both call the same
+# tests/run.sh, so the two hosts cannot disagree about what "green" means.
+# Runner availability and the fallback gate are documented in docs/testing.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: test suite
+    runs-on: docker
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install tooling
+        run: |
+          pacman -Syu --noconfirm --needed \
+            bash coreutils findutils grep sed git curl ca-certificates tar \
+            shellcheck lua systemd
+
+      - name: Install chezmoi
+        run: ./tests/install-chezmoi-ci.sh /usr/local/bin
+
+      - name: Run test suite
+        run: ./tests/run.sh
