@@ -31,8 +31,13 @@ cd dotfiles && ./scripts/install.sh
 | `origin` | `git@codeberg.org:yushi_61/dotfiles.git` |
 | `github` (mirror) | `git@github.com:Yushi5058/dotfiles.git` |
 
-Pushes mirror on their own. Changes made in the Codeberg web UI (PR merges,
-branch edits) reach GitHub through the daily `git-mirror-sync` user timer.
+Changes ship as PRs on both hosts: branch → `git push` (the pushurl covers
+Codeberg + GitHub) → PRs opened with `tea` (Codeberg) and `gh` (GitHub) →
+squash-merged **on Codeberg only** → `git-mirror-sync` replays the merge to
+GitHub, where the PR is then closed with `gh pr close`. Merging on GitHub as
+well would fork the two histories and break the non-force mirror. Changes
+made in the Codeberg web UI reach GitHub the same way, via the daily
+`git-mirror-sync` user timer.
 
 Other repos use the same layout: `git mirror-setup` wires `origin` + the
 GitHub push URL (idempotent, also called by the clone hook), and
@@ -74,3 +79,4 @@ Templated files (`machine data: email, gpg key, displays`): `dot_gitconfig.tmpl`
 - [Network](docs/network.md) — NextDNS DoT + NetworkManager/iwd backend for impala
 - [CodeCompanion](docs/codecompanion.md) — Gemini web proxy adapter, models, keymaps
 - [Gemini proxy](docs/gemini-proxy.md) — auto-auth from Floorp, systemd service, models
+- [Maintenance](docs/maintenance.md) — weekly upgrade + missed-run reminder, pacman cache cleanup, bluetooth/wifi policy
