@@ -78,6 +78,12 @@ section "chezmoi templates"
 if ! command -v chezmoi >/dev/null 2>&1; then
     skip "chezmoi not installed"
 else
+    # Render from a copy without .git: a dangling .git/hooks/* symlink (this repo
+    # links pre-push out of ~/.config/git/templates) makes chezmoi stat() a
+    # missing file and abort, which is exactly what a CI container sees.
+    src="$WORK/src"
+    mkdir -p "$src"
+    tar -C "$REPO_ROOT" --exclude=./.git -cf - . | tar -C "$src" -xf -
     data="$WORK/chezmoi.toml"
     cat >"$data" <<'EOF'
 [data]
@@ -95,7 +101,7 @@ EOF
     fi
     for f in "${tmpls[@]}"; do
         rendered="$WORK/$(basename "$f" .tmpl)"
-        if ! out=$(chezmoi --config "$data" --source "$REPO_ROOT" execute-template --file "$f" 2>&1); then
+        if ! out=$(cd "$src" && chezmoi --config "$data" --source "$src" execute-template --file "$f" 2>&1); then
             fail "render $f"
             printf '%s\n' "$out" | sed 's/^/       /'
             continue
