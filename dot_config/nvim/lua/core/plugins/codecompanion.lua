@@ -1,6 +1,13 @@
 -- CodeCompanion: AI chat/inline via the local OpenAI-compatible Gemini web
 -- proxy (http://localhost:8100/v1). No real API key needed.
 --
+-- OpenRouter is available as a second, opt-in adapter (<leader>ar) for when
+-- the Gemini proxy is idle-blocked or a specific hosted model is wanted. Its
+-- key is never committed: export OPENROUTER_API_KEY in
+-- ~/.config/zsh/conf.d/99-secrets.zsh (chezmoi-ignored, see .chezmoiignore).
+-- Model override: OPENROUTER_MODEL (defaults to codecompanion's openrouter
+-- adapter default; choices are fetched live from the OpenRouter models API).
+--
 -- Keymaps: <leader>a* for chat/actions/inline, <leader>ga to send a visual
 -- selection to the chat (<leader>g* is taken by the snacks GitHub pickers,
 -- ga was free). <leader>ag toggles the Gemini idle state: Gemini serves one
@@ -22,6 +29,20 @@ return {
 		{ "<leader>aa", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "AI: actions palette" },
 		{ "<leader>ai", "<cmd>CodeCompanion<cr>", mode = { "n", "v" }, desc = "AI: inline prompt" },
 		{ "<leader>ao", "<cmd>CodeCompanionChat adapter=opencode<cr>", mode = { "n", "v" }, desc = "AI: OpenCode chat (writes code)" },
+		{ "<leader>ar", function()
+				local key = vim.env.OPENROUTER_API_KEY
+				if not key or key == "" then
+					vim.notify(
+						"OPENROUTER_API_KEY is not set. Add it to ~/.config/zsh/conf.d/99-secrets.zsh "
+							.. "as: export OPENROUTER_API_KEY=... then restart Neovim "
+							.. "(it inherits the environment at startup).",
+						vim.log.levels.ERROR,
+						{ title = "CodeCompanion" }
+					)
+					return
+				end
+				vim.cmd("CodeCompanionChat adapter=openrouter")
+			end, mode = { "n", "v" }, desc = "AI: OpenRouter chat" },
 		{ "<leader>ag", function()
 				local cur = vim.g.codecompanion_gemini_idle
 				local next_, label
@@ -209,6 +230,25 @@ return {
 								},
 							},
 						})
+					end,
+					---Hosted multi-model gateway, used on demand (<leader>ar). The
+					---built-in adapter already resolves env.api_key from
+					---OPENROUTER_API_KEY; this extension only lets OPENROUTER_MODEL
+					---pin the default model without editing config, and keeps the
+					---chat/inline defaults on the local Gemini proxy.
+					openrouter = function()
+						local model = vim.env.OPENROUTER_MODEL
+						---Built first, then extended: passing `schema = nil` would add a
+						---dead key and leave the default-model override unreadable.
+						local opts = {
+							env = {
+								api_key = "OPENROUTER_API_KEY",
+							},
+						}
+						if model and model ~= "" then
+							opts.schema = { model = { default = model } }
+						end
+						return require("codecompanion.adapters").extend("openrouter", opts)
 					end,
 				},
 			},
