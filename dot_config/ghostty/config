@@ -21,7 +21,15 @@ window-padding-y = 10
 
 
 # Mouse
-# Every selection fills both the system clipboard and PRIMARY, so Ctrl+V works
-# right after selecting text and middle-click still pastes. Explicit copy
-# (Ctrl+Shift+C) still works.
-copy-on-select = both
+# Ghostty 1.4.0 bug: once the terminal itself writes the system clipboard
+# (copy-on-select = both or clipboard), Ctrl+Shift+V keeps pasting the last
+# text *this terminal* copied instead of whatever now owns the clipboard, so
+# text copied in another app never pastes. Verified: with the clipboard
+# manager stopped the bug persisted, and paste stayed correct only while
+# copy-on-select did not touch the system clipboard.
+#
+# `primary` keeps selection copying on the selection clipboard, which leaves
+# the system clipboard alone: Ctrl+Shift+V pastes external copies again and
+# Shift+Insert reads the selection. Re-check on Ghostty > 1.4.0 before
+# switching back to `both`.
+copy-on-select = primary
