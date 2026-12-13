@@ -1,0 +1,17 @@
+[Unit]
+Description=Forgejo Actions runner (Codeberg)
+After=network-online.target podman.socket
+Wants=podman.socket
+
+[Service]
+WorkingDirectory=%h/.config/forgejo-runner
+# Runner token lands in a runtime credential dir (0700, service-owned) instead
+# of sitting readable in config.yml. config.yml points at it with
+# token_url: file:$CREDENTIALS_DIRECTORY/token.txt
+LoadCredential=token.txt:%h/.config/forgejo-runner/token.txt
+ExecStart=/usr/bin/forgejo-runner daemon --config %h/.config/forgejo-runner/config.yml
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

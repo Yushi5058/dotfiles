@@ -13,6 +13,8 @@ dot_config/opencode/package-lock.json
 dot_config/opencode/*.backup-*
 # zsh secrets — never commit
 dot_config/zsh/conf.d/99-secrets.zsh
+# forgejo-runner token — read via systemd LoadCredential, never commit
+dot_config/forgejo-runner/token.txt
 
 # repo readme - not meant for home dir
 readme.md

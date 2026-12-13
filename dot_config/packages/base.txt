@@ -27,6 +27,7 @@ eza
 fastfetch
 fd
 floorp-bin
+forgejo-runner
 fuzzel
 fzf
 ghostty

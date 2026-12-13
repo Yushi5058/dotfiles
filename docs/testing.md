@@ -63,8 +63,8 @@ ends with `finish`) — the harness picks it up by glob.
 
 | Host | Workflow | Runner |
 |---|---|---|
-| Codeberg | `.forgejo/workflows/ci.yml` | `docker` + `archlinux:latest` container |
-| GitHub (mirror) | `.github/workflows/ci.yml` | `ubuntu-latest` |
+| Codeberg | `.forgejo/workflows/ci.yml` | `docker` label of the self-hosted runner on this machine |
+| GitHub (mirror) | `.github/workflows/ci.yml` | GitHub-hosted `ubuntu-latest` |
 
 Both install shellcheck + a lua compiler + chezmoi and run `./tests/run.sh`.
 chezmoi is installed by `tests/install-chezmoi-ci.sh`, which pins the release
@@ -77,15 +77,44 @@ Arch container installs everything explicitly. `systemd-analyze` presence
 decides whether the unit check runs or is reported as skipped, so the summary
 line — not an assumption — tells you which checks actually executed.
 
-Codeberg's Forgejo Actions is a **limited open alpha** and needs a registered
-runner (hosted, or self-hosted per
-[docs.codeberg.org/ci/actions](https://docs.codeberg.org/ci/actions/)).
-Until one exists the `.forgejo` workflow is inert — the gate then is
-`./tests/run.sh` run locally with its output recorded in the PR body. Woodpecker
-CI is the alternative Codeberg path but needs a manual access request.
-
 `tests/`, `.github/` and `.forgejo/` are listed in `.chezmoiignore`: they are
 repo-only and never deployed into `$HOME`.
+
+### Codeberg runner (self-hosted)
+
+Codeberg does **not** host Actions (only special cases; their documented hosted
+path is Woodpecker CI). A repository-runner connects outbound to Codeberg and
+executes jobs locally, which is the setup used here.
+
+| Piece | Location | Managed |
+|---|---|---|
+| Runner config | `dot_config/forgejo-runner/config.yml` | yes (no secret) |
+| systemd user unit | `dot_config/systemd/user/forgejo-runner.service` | yes |
+| Runner token | `~/.config/forgejo-runner/token.txt` (0600) | **no** — `.chezmoiignore` |
+
+Flow: the unit declares
+`LoadCredential=token.txt:%h/.config/forgejo-runner/token.txt`, systemd copies
+it into a per-service `$CREDENTIALS_DIRECTORY`, and `config.yml` reads it with
+`token_url: file:$CREDENTIALS_DIRECTORY/token.txt` — so the token never sits in a
+file the runner parses or in this repo.
+
+```bash
+systemctl --user enable --now podman.socket       # job backend (rootless podman)
+systemctl --user enable --now forgejo-runner
+journalctl --user -u forgejo-runner -f            # "declared successfully" = wired
+```
+
+Jobs run in rootless podman because `docker_host` points at the podman socket
+while the workflow asks for `runs-on: docker`. Enabling Actions in the repository
+(**Settings → Units**) is a one-time web-UI action; the runner record itself
+lives on Codeberg.
+
+**Security.** A self-hosted runner executes whatever the workflow file says, on
+this machine, as this user. On a public repo anyone can open a PR that rewrites
+`.forgejo/workflows/ci.yml`, and approving that run hands them a shell. Keep
+*Settings → Actions → require approval for outside collaborators* on, never
+approve runs from unknown forks, and treat the runner token as a credential —
+rotating it means deleting the runner in the web UI and re-creating the token.
 
 ## Not gated (on purpose)
 

@@ -15,13 +15,25 @@ jobs:
     container:
       image: archlinux:latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
       - name: Install tooling
         run: |
           pacman -Syu --noconfirm --needed \
             bash coreutils findutils grep sed git curl ca-certificates tar \
             shellcheck lua systemd
+
+      # Deliberately not actions/checkout: it is a Node action and the Arch
+      # image ships no node, so it fails before any step runs ("crun:
+      # executable file `node` not found"). A plain clone needs only git; the
+      # repository is public, so no credentials are involved.
+      - name: Checkout
+        run: |
+          set -euo pipefail
+          ref="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-main}}"
+          git init -q .
+          git remote add origin "${GITHUB_SERVER_URL:-https://codeberg.org}/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 --no-tags origin "$ref"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
 
       - name: Install chezmoi
         run: ./tests/install-chezmoi-ci.sh /usr/local/bin
