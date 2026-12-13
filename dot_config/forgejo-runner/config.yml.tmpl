@@ -1,0 +1,53 @@
+# Forgejo Actions runner (self-hosted — Codeberg does not host Actions).
+#
+# Rendered per machine: the runner UUID and the podman socket path are tied to
+# this host's registration, so re-registering means editing the uuid below.
+#
+# The runner token is NOT in this file: `token_url` reads it from systemd's
+# runtime credential directory, populated by LoadCredential= in
+# ~/.config/systemd/user/forgejo-runner.service from the unmanaged
+# ~/.config/forgejo-runner/token.txt (0600, listed in .chezmoiignore).
+#
+# Jobs run in rootless podman via docker_host, so podman.socket must be
+# enabled. The `docker` label is what .forgejo/workflows/ci.yml asks for with
+# `runs-on: docker`.
+log:
+  level: info
+
+runner:
+  # Absolute, not the template default `.runner`: runtime state does not belong
+  # in the config directory (WorkingDirectory would otherwise collect it).
+  file: {{ .chezmoi.homeDir }}/.local/state/forgejo-runner/.runner
+  capacity: 1
+  timeout: 3h
+  shutdown_timeout: 3h
+  fetch_timeout: 30s
+  fetch_interval: 2s
+
+cache:
+  enabled: true
+
+container:
+  network: ""
+  privileged: false
+  valid_volumes: []
+  docker_host: "unix:///run/user/{{ .chezmoi.uid }}/podman/podman.sock"
+  force_pull: true
+  force_rebuild: false
+
+host:
+  workdir_parent: {{ .chezmoi.homeDir }}/.cache/forgejo-runner
+
+server:
+  connections:
+    codeberg:
+      url: https://codeberg.org/
+      # Runner UUID from Codeberg → Settings → Actions → Runners. Stable for the
+      # lifetime of the registration; re-create it (and token.txt) to rotate.
+      # Override per machine with `forgejo_runner_uuid` in chezmoi data instead
+      # of editing this file; the fallback is this host's registration.
+      uuid: {{ (index . "forgejo_runner_uuid") | default "29931614-9388-4c0f-8012-82a6dcd62b39" }}
+      token_url: file:$CREDENTIALS_DIRECTORY/token.txt
+      labels:
+        - docker:docker://archlinux:latest
+      fetch_interval: 10s

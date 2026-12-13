@@ -80,4 +80,4 @@ Templated files (`machine data: email, gpg key, displays`): `dot_gitconfig.tmpl`
 - [CodeCompanion](docs/codecompanion.md) — Gemini web proxy adapter, models, keymaps
 - [Gemini proxy](docs/gemini-proxy.md) — auto-auth from Floorp, systemd service, models
 - [Maintenance](docs/maintenance.md) — weekly upgrade + missed-run reminder, pacman cache cleanup, bluetooth/wifi policy
-- [Tests and CI](docs/testing.md) — `./tests/run.sh`, what each check proves, Forgejo/GitHub workflows
+- [Tests and CI](docs/testing.md) — `./tests/run.sh`, what each check proves, self-hosted Forgejo runner + GitHub mirror workflows
