@@ -3,7 +3,16 @@ return {
 	dependencies = { "nvim-lua/plenary.nvim", "folke/which-key.nvim" },
 	config = function()
 		local dotnet = require("easy-dotnet")
-		dotnet.setup({})
+		-- easy-dotnet ships its own builtin Roslyn LSP (easy_dotnet_in_process,
+		-- preloaded). roslyn.nvim owns the C# language server now, so the builtin
+		-- one is off: two Roslyn servers on one buffer duplicate diagnostics and
+		-- both load the solution. Build/run/test/watch mappings are unaffected.
+		dotnet.setup({
+			lsp = {
+				enabled = false,
+				preload_roslyn = false,
+			},
+		})
 		-- Custom command / keymap to run `dotnet watch`
 		local function dotnet_watch()
 			-- Discover projects using easy-dotnet's built-in project finder
