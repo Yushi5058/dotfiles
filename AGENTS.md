@@ -42,7 +42,7 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
   4. Open the PR on both hosts: `tea pr create -t "<title>" -d "<body>"` (from the repo dir) and `gh pr create -R Yushi5058/dotfiles --head <branch>`.
   5. Merge **only on Codeberg**: `tea pr merge <index> -s squash` (appends `(#N)`, matches existing history). Never `gh pr merge` — a second independent merge tips GitHub ahead and breaks non-force `git-mirror-sync`.
   6. `git-mirror-sync` (or its daily timer) replays the squash commit to GitHub, then `gh pr close --comment "merged on Codeberg as <sha>"` (squash commits don't auto-close the GitHub PR) and delete the branch locally and on both hosts.
-- `git mirror` pushes all branches + tags; `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches. Opt a repo out with `git config mirror.skip true`.
+- `git mirror` pushes all branches + tags; `git mirror-setup` wires any repo into the origin/mirror layout (idempotent; the clone hook calls it). It leaves repos alone when the first remote is not on codeberg/github (AUR PKGBUILD clones, upstream checkouts) or when its path has no `owner/repo` — paru's cache would otherwise be rewritten to a nonexistent Codeberg repo. `git-mirror-sync` (daily systemd timer) replays Codeberg web-side changes to GitHub; `--prune` deletes stale GitHub branches. Opt a repo out with `git config mirror.skip true`.
 - Never `force-push` external mirrors unless explicitly asked. `git-mirror-sync` is non-force on purpose.
 
 ## Security

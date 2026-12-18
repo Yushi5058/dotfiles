@@ -10,7 +10,9 @@
 # Idempotent: works on a fresh `git init`, an existing clone, or a repo that
 # still uses the old `codeberg`/`github` remote names (codeberg is renamed to
 # origin). Repos whose remotes belong to someone else (upstream checkouts) are
-# left untouched.
+# left untouched, and so is anything whose remote does not live on a mirror
+# host — AUR PKGBUILD clones (`https://aur.archlinux.org/<pkg>.git`) and other
+# flat-URL hosts have no owner segment and must never be rewritten.
 #
 #   git mirror-setup [--repo DIR] [--dry-run] [--quiet]
 #
@@ -70,25 +72,55 @@ slug_from_url() {
 
 remote_url() { git remote get-url "$1" 2>/dev/null; }
 
+# Host from any git URL shape, so a remote on a host we do not mirror can be
+# recognised before its path is (mis)read as owner/repo.
+host_from_url() {
+    local u=${1%.git} host
+    case $u in
+        *://*) u=${u#*://}; u=${u#*@}; host=${u%%/*} ;;
+        *@*:*) host=${u#*@}; host=${host%%:*} ;;
+        *:*)   host=${u%%:*} ;;
+        *) return 1 ;;
+    esac
+    host=${host##*@}
+    [[ -n $host ]] || return 1
+    printf '%s\n' "$host"
+}
+
 # Prefer origin (it is the branch tracking remote), then the old codeberg
-# name, then the github mirror. Fall back to the directory name for repos
-# that have no remote yet.
-slug=
-name=
+# name, then the github mirror. The first remote present decides everything:
+# a repo with no remote at all falls back to the directory name, and a repo
+# whose first remote is not a mirror host is skipped untouched.
 origin_url=$(remote_url origin)
 codeberg_url=$(remote_url codeberg)
 github_url=$(remote_url github)
 
+first_url=
 for u in "$origin_url" "$codeberg_url" "$github_url"; do
     [[ -n $u ]] || continue
-    s=$(slug_from_url "$u") || continue
-    [[ -n $s ]] || continue
-    slug=$s
-    name=${s#*/}
+    first_url=$u
     break
 done
 
-if [[ -z $slug ]]; then
+slug=
+if [[ -n $first_url ]]; then
+    remote_host=$(host_from_url "$first_url") || remote_host=
+    # Without this check the dirname fallback below rewrote AUR clones to
+    # codeberg.org:<cb_owner>/<pkg>, a repository that does not exist, which
+    # broke paru's PKGBUILD update path.
+    if [[ $remote_host != codeberg.org && $remote_host != github.com ]]; then
+        say "skip $(basename "$PWD"): remote host ${remote_host:-unknown} is not a mirror host"
+        exit 0
+    fi
+    # Flat URLs such as https://aur.archlinux.org/<pkg>.git have no owner
+    # segment; refuse to guess an owner for them.
+    slug=$(slug_from_url "$first_url") || slug=
+    if [[ -z $slug ]]; then
+        say "skip $(basename "$PWD"): remote has no owner/repo path ($first_url)"
+        exit 0
+    fi
+    name=${slug#*/}
+else
     name=$(basename "$PWD")
 fi
 
