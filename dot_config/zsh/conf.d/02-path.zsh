@@ -7,7 +7,15 @@ export PATH="$HOME/.opencode/bin:$PATH"
 export RIPGREP_CONFIG_PATH="$HOME/.config/.ripgreprc"
 
 # dotnet tools
-export PATH="$PATH:/home/yushi61/.dotnet/tools"
+export PATH="$PATH:$HOME/.dotnet/tools"
+
+# .NET 10 SDK + runtime installed user-locally (dotnet-install.sh --channel 10.0).
+# Prefer it over /usr/share/dotnet, where the ASP.NET Core 10 runtime may be missing
+# (net10.0 builds then fail with NETSDK1226). Guarded: no-op when absent.
+if [[ -x "$HOME/.dotnet/dotnet" ]]; then
+  export DOTNET_ROOT="$HOME/.dotnet"
+  export PATH="$HOME/.dotnet:$PATH"
+fi
 
 # Default editor
 export EDITOR="nvim"
