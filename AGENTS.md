@@ -27,6 +27,7 @@ Package sync is automatic via `run_once_after_setup-packages.sh` (idempotent —
 - `.chezmoiscripts/run_once_*` = one-shot scripts, run during apply.
 - Package lists `dot_config/packages/base.txt` (pacman) + `aur.txt` (AUR): **alphabetical, one per line, no dupes**. After edits, verify `pacman -Qqm` foreign count matches aur.txt entries.
 - `tests/run.sh` must pass before a PR is opened; CI (`.github/workflows/ci.yml`, `.forgejo/workflows/ci.yml`) runs the same script, so green locally = green there. The `.forgejo` job runs on the self-hosted runner (`dot_config/forgejo-runner/`, token via systemd `LoadCredential`, never in the repo). Details in `docs/testing.md`.
+- Agent skills live in `dot_config/opencode/skills/<name>/SKILL.md` (chezmoi-managed, `~/.config/opencode/skills/`). Keep project facts in this file and `docs/` — skills reference them instead of duplicating. `tests/unit/skills.sh` validates frontmatter, a `Use when` trigger, and that no credential-shaped strings slip in.
 - `docs/` = detailed docs (floorp, nextdns, dfir, hardware, fresh-install). README stays a concise overview — move detail to docs/, never bloat README.
 - `dot_config/opencode/AGENTS.md` = opencode **global** behavior (caveman mode) — chezmoi-managed, not repo instructions.
 
