@@ -24,7 +24,6 @@ return {
 				"ltex-ls-plus",
 				"lua-language-server",
 				"marksman",
-				"omnisharp",
 				"phpactor",
 				"pyright",
 				"ruff",
@@ -187,18 +186,6 @@ return {
 				root_markers = { "package.json", "tsconfig.json", ".git" },
 			})
 
-			vim.lsp.config("omnisharp", {
-				cmd = { "omnisharp", "--languageserver", "--hostPID", tostring(vim.fn.getpid()) },
-				filetypes = { "cs", "csharp", "vb" },
-				root_markers = { "*.sln", "*.csproj", ".git" },
-				init_options = {
-					enable_editorconfig_support = true,
-					enable_roslyn_analyzers = true,
-					organize_imports_on_format = true,
-					enable_import_completion = true,
-				},
-			})
-
 			vim.lsp.config("eslint", {
 				cmd = { "vscode-eslint-language-server", "--stdio" },
 				filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
@@ -264,7 +251,6 @@ return {
 				"ltex_ls_plus",
 				"lua_ls",
 				"marksman",
-				"omnisharp",
 				"pyright",
 				"ruff",
 				"sqlls",
