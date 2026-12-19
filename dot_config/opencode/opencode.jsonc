@@ -14,6 +14,18 @@
     "@slkiser/opencode-quota@6.3.0"
   ],
 
+  // OpenRouter attribution (used for app leaderboards) and per-provider routing.
+  // Global privacy lives in openrouter.ai/settings/privacy; request-level
+  // overrides (allow_fallbacks, sort, data_collection) go under "body".
+  "providers": {
+    "openrouter": {
+      "headers": {
+        "HTTP-Referer": "https://github.com/Yushi5058/dotfiles",
+        "X-Title": "opencode"
+      }
+    }
+  },
+
   "agent": {
     "build":  { "color": "#bf616a" },
     "plan":   { "color": "#ebcb8b" },
