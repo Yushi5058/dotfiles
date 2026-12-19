@@ -22,6 +22,21 @@
       "headers": {
         "HTTP-Referer": "https://github.com/Yushi5058/dotfiles",
         "X-Title": "opencode"
+      },
+      "models": {
+        // Opt-in cheapest-endpoint routing. Default routing stays untouched,
+        // since the cheapest hosts serve fp4/mxfp4 quants that hurt agent
+        // tool-calling. Pick it per session with this model's ":cheap" variant.
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "variants": [
+            {
+              "id": "cheap",
+              "body": {
+                "provider": { "sort": "price", "allow_fallbacks": true }
+              }
+            }
+          ]
+        }
       }
     }
   },
