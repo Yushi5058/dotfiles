@@ -17,9 +17,21 @@ jobs:
     steps:
       - name: Install tooling
         run: |
-          pacman -Syu --noconfirm --needed \
-            bash coreutils findutils grep sed git curl ca-certificates tar \
-            shellcheck lua systemd
+          # The Arch mirror occasionally answers "Operation too slow" and
+          # pacman aborts the whole transaction; retry the install instead of
+          # failing the job on a transient mirror. A full -Syu is kept because
+          # partial upgrades against archlinux:latest are unsupported.
+          for attempt in 1 2 3; do
+            if pacman -Syu --noconfirm --needed \
+              bash coreutils findutils grep sed git curl ca-certificates tar \
+              shellcheck lua systemd; then
+              exit 0
+            fi
+            echo "pacman attempt $attempt failed, retrying"
+            sleep $(( attempt * 5 ))
+          done
+          echo "pacman install failed after 3 attempts" >&2
+          exit 1
 
       # Deliberately not actions/checkout: it is a Node action and the Arch
       # image ships no node, so it fails before any step runs ("crun:
