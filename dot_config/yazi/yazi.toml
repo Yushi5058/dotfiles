@@ -37,8 +37,13 @@ edit = [
 pdf_opener = [
     { run = 'zathura %s', block = false, desc = "Open with Zathura" },
 ]
+libreoffice_opener = [
+    { run = 'libreoffice %s', orphan = true, desc = "Open with LibreOffice", for = "unix" },
+]
 
 [open]
 prepend_rules = [
     { url = "*.pdf", mime = "application/pdf", use = "pdf_opener" },
+    { url = "*.docx", use = "libreoffice_opener" },
+    { url = "*.pptx", use = "libreoffice_opener" },
 ]
