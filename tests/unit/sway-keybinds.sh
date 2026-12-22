@@ -87,4 +87,21 @@ mode_count="$(grep -cE '^[[:space:]]*mode "[^"]+"[[:space:]]*\{' "$CFG")"
 reset_count="$(grep -cE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+mode "default";[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG")"
 assert_eq "$reset_count" "$mode_count" "Super resets to default from every mode"
 
+
+hidden_actions="$(awk '
+    {
+        depth = depth + gsub(/\{/, "{") - gsub(/\}/, "}")
+        line = $0
+        is_bind = line ~ /^[[:space:]]*bindsym[[:space:]]/
+        if (depth == 0 && is_bind && line !~ /Super_[LR]/ &&
+            line !~ /\$mod\+space[[:space:]]+mode/ && line !~ /\$mod\+r[[:space:]]+mode/ &&
+            line !~ /exec \$wk hide;/) print line
+    }
+' "$CFG")"
+if [[ -z "$hidden_actions" ]]; then
+    ok "every root action hides the overlay on execution"
+else
+    bad "root actions missing hide prefix: $(head -3 <<<"$hidden_actions")"
+fi
+
 finish
