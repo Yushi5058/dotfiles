@@ -18,22 +18,40 @@ cat >"$WORK/bin/eww" <<'STUB'
 case "$1" in
     ping) exit 0 ;;
     update) printf '%s\n' "$2" "$3" >"$CAPTURE/update" ;;
-    active-windows) printf 'bar: bar\n' ;;
-    open) printf 'open %s\n' "$2" >>"$CAPTURE/calls" ;;
-    close) printf 'close %s\n' "$2" >>"$CAPTURE/calls" ;;
+    active-windows)
+        printf 'bar: bar\n'
+        [ -f "$CAPTURE/which-key-open" ] && printf 'which-key: which-key\n'
+        ;;
+    open)
+        printf 'open %s\n' "$2" >>"$CAPTURE/calls"
+        touch "$CAPTURE/which-key-open"
+        ;;
+    close)
+        printf 'close %s\n' "$2" >>"$CAPTURE/calls"
+        rm -f "$CAPTURE/which-key-open"
+        ;;
 esac
 STUB
 cat >"$WORK/bin/swaymsg" <<'STUB'
 #!/bin/sh
+if [ "$1" = "-t" ] && [ "$2" = "get_binding_state" ]; then
+    printf '{"name":"%s"}\n' "${SWAY_MODE:-default}"
+    exit 0
+fi
 printf '%s\n' "$*" >>"$CAPTURE/swaymsg"
 STUB
 chmod +x "$WORK/bin/eww" "$WORK/bin/swaymsg"
 
 cat >"$WORK/sway.conf" <<'CONF'
+set $mod Mod4
 set $left h
 set $down j
 set $up k
 set $right l
+bindsym $mod+space mode "leader"; exec $wk show leader # wk: Leader menu
+bindsym $mod+ampersand workspace 1 # wk: Workspace 1
+bindsym Control+space exec makoctl dismiss # wk: Dismiss notification
+bindsym Super_L exec false
 mode "leader" {
     bindsym h focus left # wk: Focus left
     bindsym t exec ghostty # wk: Terminal
@@ -55,8 +73,18 @@ CONF
 
 run() {
     PATH="$WORK/bin:$PATH" CAPTURE="$WORK/capture" SWAY_CONFIG="$WORK/sway.conf" \
-        bash "$SCRIPT" "$@"
+        SWAY_MODE="${SWAY_MODE:-default}" bash "$SCRIPT" "$@"
 }
+
+run show default
+json="$(sed -n '2p' "$WORK/capture/update")"
+json="${json#whichkey_rows=}"
+assert_eq "$(sed -n '1p' "$WORK/capture/update")" "whichkey_title=Super" "default title"
+assert_eq "$(jq -r '.[0][0].key' <<<"$json")" "Super+space" "root chord display"
+assert_eq "$(jq -r '.[0][1].key' <<<"$json")" "Super+1" "root AZERTY chord display"
+assert_eq "$(jq -r '.[0][2].key' <<<"$json")" "Ctrl+space" "control chord display"
+assert_eq "$(jq -r '.[0][1].desc' <<<"$json")" "Workspace 1" "root description parsed"
+assert_eq "$(jq -r '.[0] | length' <<<"$json")" "3" "unannotated root bind omitted"
 
 run show leader
 title_line="$(sed -n '1p' "$WORK/capture/update")"
@@ -93,5 +121,12 @@ assert_eq "$(tail -n 1 "$WORK/capture/calls")" "close which-key" "hide closes wi
 run run 'focus left'
 assert_eq "$(grep -c '^mode default$' "$WORK/capture/swaymsg")" "1" "run resets mode"
 assert_eq "$(tail -n 1 "$WORK/capture/swaymsg")" "focus left" "run executes command"
+
+before="$(grep -c '^close which-key$' "$WORK/capture/calls")"
+SWAY_MODE=default run release
+after="$(grep -c '^close which-key$' "$WORK/capture/calls")"
+assert_eq "$after" "$((before + 1))" "release hides popup in default mode"
+SWAY_MODE=leader run release
+assert_eq "$(grep -c '^close which-key$' "$WORK/capture/calls")" "$after" "release keeps popup in a mode"
 
 finish

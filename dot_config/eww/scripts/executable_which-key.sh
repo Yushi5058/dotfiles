@@ -47,23 +47,48 @@ build_json() {
         printf '%s' "$s"
     }
 
-    # Show readable keys for the AZERTY keysyms used by the workspace binds.
+    display_part() {
+        case "$1" in
+            Mod4 | mod) printf 'Super' ;;
+            shift) printf 'Shift' ;;
+            Control | control | Ctrl) printf 'Ctrl' ;;
+            ampersand) printf '1' ;;
+            eacute) printf '2' ;;
+            quotedbl) printf '3' ;;
+            apostrophe) printf '4' ;;
+            parenleft) printf '5' ;;
+            minus) printf '6' ;;
+            egrave) printf '7' ;;
+            underscore) printf '8' ;;
+            ccedilla) printf '9' ;;
+            agrave) printf '0' ;;
+            XF86AudioRaiseVolume) printf 'Vol+' ;;
+            XF86AudioLowerVolume) printf 'Vol-' ;;
+            XF86AudioMute) printf 'Mute' ;;
+            XF86MonBrightnessUp) printf 'Bri+' ;;
+            XF86MonBrightnessDown) printf 'Bri-' ;;
+            *) printf '%s' "$1" ;;
+        esac
+    }
+
+    # Show readable keys: AZERTY keysyms -> digits, Mod4 -> Super, chords joined.
     display_key() {
         local k="$1" base="${1#Shift+}" d=""
         case "$base" in
-            ampersand)  d="1" ;;
-            eacute)     d="2" ;;
-            quotedbl)   d="3" ;;
-            apostrophe) d="4" ;;
-            parenleft)  d="5" ;;
-            minus)      d="6" ;;
-            egrave)     d="7" ;;
-            underscore) d="8" ;;
-            ccedilla)   d="9" ;;
-            agrave)     d="0" ;;
-            *)          printf '%s' "$1"; return ;;
+            ampersand | eacute | quotedbl | apostrophe | parenleft | minus | egrave | underscore | ccedilla | agrave)
+                d="$(display_part "$base")"
+                if [[ "$k" == Shift+* ]]; then printf '⇧%s' "$d"; else printf '%s' "$d"; fi
+                return
+                ;;
         esac
-        if [[ "$k" == Shift+* ]]; then printf '⇧%s' "$d"; else printf '%s' "$d"; fi
+        local -a parts=() out=()
+        local p
+        IFS='+' read -r -a parts <<<"$k"
+        for p in "${parts[@]}"; do
+            out+=("$(display_part "$p")")
+        done
+        local IFS='+'
+        printf '%s' "${out[*]}"
     }
 
     local in_mode=""
@@ -75,14 +100,17 @@ build_json() {
         if [[ -z "$in_mode" ]]; then
             if [[ "$line" =~ $re_mode ]]; then
                 in_mode="${BASH_REMATCH[1]}"
+                continue
             fi
-            continue
+            # Top-level bindings are the "default" (hold Super) map only.
+            [[ "$wanted" == "default" ]] || continue
+        else
+            if [[ "$line" =~ ^[[:space:]]*\} ]]; then
+                in_mode=""
+                continue
+            fi
+            [[ "$in_mode" == "$wanted" ]] || continue
         fi
-        if [[ "$line" =~ ^[[:space:]]*\} ]]; then
-            in_mode=""
-            continue
-        fi
-        [[ "$in_mode" == "$wanted" ]] || continue
         [[ "$line" =~ $re_bind ]] || continue
 
         local left="${BASH_REMATCH[1]}" desc="${BASH_REMATCH[2]}"
@@ -114,6 +142,7 @@ build_json() {
 
     local title
     case "$wanted" in
+        default) title="Super" ;;
         leader) title="Leader" ;;
         resize) title="Resize" ;;
         *) title="+${wanted^}" ;;
@@ -128,6 +157,14 @@ build_json() {
         | map(split("\t") | {key: .[0], desc: .[1], group: (.[2] == "1")}) as $items
         | {title: $title,
            rows: [range(0; ($items | length); 4) as $i | $items[$i:$i+4]]}'
+}
+
+release() {
+    local state
+    state="$(swaymsg -t get_binding_state 2>/dev/null | jq -r '.name' 2>/dev/null || true)"
+    if [[ -z "$state" || "$state" == "default" ]]; then
+        hide
+    fi
 }
 
 show() {
@@ -158,6 +195,9 @@ case "${1:-}" in
     hide)
         hide
         ;;
+    release)
+        release
+        ;;
     enter)
         shift
         mode="${1:-}"
@@ -174,6 +214,6 @@ case "${1:-}" in
         swaymsg "$cmd"
         ;;
     *)
-        die "usage: which-key.sh {show <mode>|hide|enter <mode>|run '<cmd>'}"
+        die "usage: which-key.sh {show <mode>|hide|release|enter <mode>|run '<cmd>'}"
         ;;
 esac
