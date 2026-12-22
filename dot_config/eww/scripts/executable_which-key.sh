@@ -14,6 +14,21 @@ set -euo pipefail
 
 CONFIG="${SWAY_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sway/config}"
 EWW_BIN="${EWW_BIN:-eww}"
+RUNDIR="${XDG_RUNTIME_DIR:-}"
+if [[ -z "$RUNDIR" || ! -w "$RUNDIR" ]]; then
+    RUNDIR="/tmp/which-key-${UID:-$(id -u)}"
+    mkdir -p "$RUNDIR" 2>/dev/null || true
+    chmod 700 "$RUNDIR" 2>/dev/null || true
+fi
+LOCK_FILE="$RUNDIR/which-key.lock"
+
+# Sway runs bindings with async `exec`, so a quick Super tap can spawn `release`
+# before `show` has even updated eww. Serialize all helper invocations with a
+# lock; release then always runs after the show it belongs to and hides it.
+if command -v flock >/dev/null 2>&1; then
+    exec 9>"$LOCK_FILE" || true
+    flock 9 || echo "which-key: flock failed on $LOCK_FILE" >&2
+fi
 
 die() {
     echo "which-key: $*" >&2
@@ -38,46 +53,49 @@ build_json() {
     done <"$CONFIG"
 
     expand() {
-        local s="$1" key n=0
-        while [[ "$s" =~ \$([A-Za-z_][A-Za-z0-9_]*) ]] && (( n++ < 8 )); do
+        local key n=0
+        EXPANDED="$1"
+        while [[ "$EXPANDED" =~ \$([A-Za-z_][A-Za-z0-9_]*) ]] && (( n++ < 8 )); do
             key="${BASH_REMATCH[1]}"
             [[ -n "${vars[$key]+x}" ]] || break
-            s="${s//\$$key/${vars[$key]}}"
+            EXPANDED="${EXPANDED//\$$key/${vars[$key]}}"
         done
-        printf '%s' "$s"
     }
 
     display_part() {
         case "$1" in
-            Mod4 | mod) printf 'Super' ;;
-            shift) printf 'Shift' ;;
-            Control | control | Ctrl) printf 'Ctrl' ;;
-            ampersand) printf '1' ;;
-            eacute) printf '2' ;;
-            quotedbl) printf '3' ;;
-            apostrophe) printf '4' ;;
-            parenleft) printf '5' ;;
-            minus) printf '6' ;;
-            egrave) printf '7' ;;
-            underscore) printf '8' ;;
-            ccedilla) printf '9' ;;
-            agrave) printf '0' ;;
-            XF86AudioRaiseVolume) printf 'Vol+' ;;
-            XF86AudioLowerVolume) printf 'Vol-' ;;
-            XF86AudioMute) printf 'Mute' ;;
-            XF86MonBrightnessUp) printf 'Bri+' ;;
-            XF86MonBrightnessDown) printf 'Bri-' ;;
-            *) printf '%s' "$1" ;;
+            Mod4 | mod) PART_OUT='Super' ;;
+            shift) PART_OUT='Shift' ;;
+            Control | control | Ctrl) PART_OUT='Ctrl' ;;
+            ampersand) PART_OUT='1' ;;
+            eacute) PART_OUT='2' ;;
+            quotedbl) PART_OUT='3' ;;
+            apostrophe) PART_OUT='4' ;;
+            parenleft) PART_OUT='5' ;;
+            minus) PART_OUT='6' ;;
+            egrave) PART_OUT='7' ;;
+            underscore) PART_OUT='8' ;;
+            ccedilla) PART_OUT='9' ;;
+            agrave) PART_OUT='0' ;;
+            XF86AudioRaiseVolume) PART_OUT='Vol+' ;;
+            XF86AudioLowerVolume) PART_OUT='Vol-' ;;
+            XF86AudioMute) PART_OUT='Mute' ;;
+            XF86MonBrightnessUp) PART_OUT='Bri+' ;;
+            XF86MonBrightnessDown) PART_OUT='Bri-' ;;
+            *) PART_OUT="$1" ;;
         esac
     }
 
     # Show readable keys: AZERTY keysyms -> digits, Mod4 -> Super, chords joined.
+    # Pure bash (no command substitutions) — this runs for every binding on
+    # each show and subshell forks made Super feel laggy.
     display_key() {
         local k="$1" base="${1#Shift+}" d=""
         case "$base" in
             ampersand | eacute | quotedbl | apostrophe | parenleft | minus | egrave | underscore | ccedilla | agrave)
-                d="$(display_part "$base")"
-                if [[ "$k" == Shift+* ]]; then printf '⇧%s' "$d"; else printf '%s' "$d"; fi
+                display_part "$base"
+                d="$PART_OUT"
+                if [[ "$k" == Shift+* ]]; then DISPLAY_OUT="⇧$d"; else DISPLAY_OUT="$d"; fi
                 return
                 ;;
         esac
@@ -85,10 +103,11 @@ build_json() {
         local p
         IFS='+' read -r -a parts <<<"$k"
         for p in "${parts[@]}"; do
-            out+=("$(display_part "$p")")
+            display_part "$p"
+            out+=("$PART_OUT")
         done
         local IFS='+'
-        printf '%s' "${out[*]}"
+        DISPLAY_OUT="${out[*]}"
     }
 
     local in_mode=""
@@ -143,7 +162,9 @@ build_json() {
         done
         (( i < ${#toks[@]} )) || continue
         local key
-        key="$(display_key "$(expand "${toks[$i]}")")"
+        expand "${toks[$i]}"
+        display_key "$EXPANDED"
+        key="$DISPLAY_OUT"
         local action=""
         local j=$((i + 1))
         while (( j < ${#toks[@]} )); do
