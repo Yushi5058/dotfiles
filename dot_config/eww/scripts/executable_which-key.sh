@@ -1,0 +1,160 @@
+#!/bin/bash
+# which-key overlay helper for Sway + Eww.
+#
+#   which-key.sh show <mode>   parse ~/.config/sway/config, update the eww
+#                              variables and open the "which-key" window
+#   which-key.sh hide          close the overlay
+#   which-key.sh enter <mode>  swaymsg mode <mode> + show <mode>
+#   which-key.sh run '<cmd>'   hide, return to default mode, run a sway command
+#
+# Single source of truth is the live sway config: a binding is listed when it
+# carries a trailing `# wk: Label` comment. Bindings whose action is
+# `mode "<sub>"` become group entries (+Sub); everything else is a leaf.
+set -euo pipefail
+
+CONFIG="${SWAY_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sway/config}"
+EWW_BIN="${EWW_BIN:-eww}"
+
+die() {
+    echo "which-key: $*" >&2
+    exit 1
+}
+
+hide() {
+    "$EWW_BIN" close which-key >/dev/null 2>&1 || true
+}
+
+# Parse the sway config into a JSON payload: {title, rows:[[{key,desc,group}]]}
+build_json() {
+    local wanted="$1"
+    local -A vars=()
+    local line
+
+    # Resolve `set $var value` so $left/$down/$up/$right display as h/j/k/l.
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" =~ ^[[:space:]]*set[[:space:]]+\$([A-Za-z_][A-Za-z0-9_]*)[[:space:]]+(.+)$ ]]; then
+            vars["${BASH_REMATCH[1]}"]="${BASH_REMATCH[2]}"
+        fi
+    done <"$CONFIG"
+
+    expand() {
+        local s="$1" key n=0
+        while [[ "$s" =~ \$([A-Za-z_][A-Za-z0-9_]*) ]] && (( n++ < 8 )); do
+            key="${BASH_REMATCH[1]}"
+            [[ -n "${vars[$key]+x}" ]] || break
+            s="${s//\$$key/${vars[$key]}}"
+        done
+        printf '%s' "$s"
+    }
+
+    local in_mode=""
+    local -a entries=()
+    local re_mode='^[[:space:]]*mode[[:space:]]+"([^"]+)"[[:space:]]*\{'
+    local re_bind='^[[:space:]]*bindsym[[:space:]]+([^#]*)[[:space:]]*#[[:space:]]*wk:[[:space:]]*(.+)$'
+
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ -z "$in_mode" ]]; then
+            if [[ "$line" =~ $re_mode ]]; then
+                in_mode="${BASH_REMATCH[1]}"
+            fi
+            continue
+        fi
+        if [[ "$line" =~ ^[[:space:]]*\} ]]; then
+            in_mode=""
+            continue
+        fi
+        [[ "$in_mode" == "$wanted" ]] || continue
+        [[ "$line" =~ $re_bind ]] || continue
+
+        local left="${BASH_REMATCH[1]}" desc="${BASH_REMATCH[2]}"
+        desc="${desc#"${desc%%[![:space:]]*}"}"
+        desc="${desc%"${desc##*[![:space:]]}"}"
+
+        # bindsym [--flag ...] <key> <action...>
+        local -a toks=()
+        read -r -a toks <<<"$left"
+        local i=0
+        while (( i < ${#toks[@]} )) && [[ "${toks[$i]}" == --* ]]; do
+            i=$((i + 1))
+        done
+        (( i < ${#toks[@]} )) || continue
+        local key
+        key="$(expand "${toks[$i]}")"
+        local action=""
+        local j=$((i + 1))
+        while (( j < ${#toks[@]} )); do
+            action+="${action:+ }${toks[$j]}"
+            j=$((j + 1))
+        done
+        local group=0
+        if [[ "$action" =~ ^mode[[:space:]]+\"([^\"]+)\" ]]; then
+            group=1
+        fi
+        entries+=("$key"$'\t'"$desc"$'\t'"$group")
+    done <"$CONFIG"
+
+    local title
+    case "$wanted" in
+        leader) title="Leader" ;;
+        resize) title="Resize" ;;
+        *) title="+${wanted^}" ;;
+    esac
+
+    if (( ${#entries[@]} == 0 )); then
+        jq -n --arg title "$title" '{title: $title, rows: []}'
+        return
+    fi
+    printf '%s\n' "${entries[@]}" | jq -R -s --arg title "$title" '
+        split("\n") | map(select(length > 0))
+        | map(split("\t") | {key: .[0], desc: .[1], group: (.[2] == "1")}) as $items
+        | {title: $title,
+           rows: [range(0; ($items | length); 4) as $i | $items[$i:$i+4]]}'
+}
+
+show() {
+    local mode="${1:-}"
+    [[ -n "$mode" ]] || die "usage: which-key.sh show <mode>"
+    local payload title rows
+    [[ -r "$CONFIG" ]] || die "cannot read sway config: $CONFIG"
+    payload="$(build_json "$mode")"
+    title="$(jq -r '.title' <<<"$payload")"
+    rows="$(jq -c '.rows' <<<"$payload")"
+
+    if ! "$EWW_BIN" ping >/dev/null 2>&1; then
+        die "eww daemon is not running"
+    fi
+    "$EWW_BIN" update "whichkey_title=$title" "whichkey_rows=$rows"
+    local active
+    active="$("$EWW_BIN" active-windows 2>/dev/null || true)"
+    if ! grep -qE '^[^:]+: which-key$' <<<"$active"; then
+        "$EWW_BIN" open which-key
+    fi
+}
+
+case "${1:-}" in
+    show)
+        shift
+        show "${1:-}"
+        ;;
+    hide)
+        hide
+        ;;
+    enter)
+        shift
+        mode="${1:-}"
+        [[ -n "$mode" ]] || die "usage: which-key.sh enter <mode>"
+        swaymsg mode "$mode" >/dev/null 2>&1 || true
+        show "$mode"
+        ;;
+    run)
+        shift
+        cmd="${1:-}"
+        [[ -n "$cmd" ]] || die "usage: which-key.sh run '<sway command>'"
+        hide
+        swaymsg mode default >/dev/null 2>&1 || true
+        swaymsg "$cmd"
+        ;;
+    *)
+        die "usage: which-key.sh {show <mode>|hide|enter <mode>|run '<cmd>'}"
+        ;;
+esac

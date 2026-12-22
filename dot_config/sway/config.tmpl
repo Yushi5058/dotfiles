@@ -16,6 +16,8 @@ set $right l
 set $term ghostty
 # app launcher (fuzzel: fzf matching + launch-count cache)
 set $menu 'fuzzel'
+# which-key overlay helper
+set $wk ~/.config/eww/scripts/which-key.sh
 
 
 
@@ -235,20 +237,60 @@ bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send
 # Resizing containers:
 #
 mode "resize" {
-    # left will shrink the containers width
-    # right will grow the containers width
-    # up will shrink the containers height
-    # down will grow the containers height
-    bindsym $left resize shrink width 10px
-    bindsym $down resize grow height 10px
-    bindsym $up resize shrink height 10px
-    bindsym $right resize grow width 10px
-    
+    # vim-style h/j/k/l resize, repeatable until Escape/Return
+    bindsym $left resize shrink width 10px # wk: Shrink width
+    bindsym $down resize grow height 10px # wk: Grow height
+    bindsym $up resize shrink height 10px # wk: Shrink height
+    bindsym $right resize grow width 10px # wk: Grow width
+
     # Return to default mode
-    bindsym Return mode "default"
-    bindsym Escape mode "default"
+    bindsym Return mode "default"; exec $wk hide
+    bindsym Escape mode "default"; exec $wk hide
 }
-bindsym $mod+r mode "resize"
+bindsym $mod+r mode "resize"; exec $wk show resize
+bindsym $mod+space mode "leader"; exec $wk show leader
+
+# which-key leader map: every leaf runs through `run`, which hides the popup,
+# returns to the default mode and then executes the sway command.
+mode "leader" {
+    bindsym h exec $wk run 'focus left' # wk: Focus left
+    bindsym j exec $wk run 'focus down' # wk: Focus down
+    bindsym k exec $wk run 'focus up' # wk: Focus up
+    bindsym l exec $wk run 'focus right' # wk: Focus right
+
+    bindsym t exec $wk run 'exec ghostty' # wk: Terminal
+    bindsym d exec $wk run 'exec fuzzel' # wk: Launcher
+    bindsym w exec $wk run 'exec floorp' # wk: Browser
+    bindsym c exec $wk run 'exec copyq show' # wk: CopyQ
+    bindsym q exec $wk run 'kill' # wk: Kill window
+
+    bindsym r mode "resize"; exec $wk show resize # wk: Resize
+    bindsym a mode "apps"; exec $wk show apps # wk: Apps
+    bindsym s mode "system"; exec $wk show system # wk: System
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "apps" {
+    bindsym t exec $wk run 'exec ghostty' # wk: Terminal
+    bindsym b exec $wk run 'exec floorp' # wk: Browser
+    bindsym d exec $wk run 'exec fuzzel' # wk: Launcher
+    bindsym c exec $wk run 'exec copyq show' # wk: CopyQ
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "system" {
+    bindsym s exec $wk run 'exec grim - | wl-copy' # wk: Screenshot to clipboard
+    bindsym r exec $wk run 'reload' # wk: Reload sway
+    bindsym l exec $wk run 'exec swaylock --clock --indicator' # wk: Lock screen
+    bindsym x exec $wk run 'exec swaymsg exit' # wk: Exit sway
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
 
 # execute apps on startup
 # install wlsunset

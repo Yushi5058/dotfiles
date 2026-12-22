@@ -24,7 +24,7 @@ jobs:
           for attempt in 1 2 3; do
             if pacman -Syu --noconfirm --needed \
               bash coreutils findutils grep sed git curl ca-certificates tar \
-              shellcheck lua systemd; then
+              jq shellcheck lua systemd; then
               exit 0
             fi
             echo "pacman attempt $attempt failed, retrying"
