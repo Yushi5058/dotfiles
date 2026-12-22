@@ -59,7 +59,7 @@ else
     bad "leader is reachable via \$mod+space"
 fi
 
-if grep -qE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG" &&
+if grep -qE '^[[:space:]]*bindsym[[:space:]]+--no-repeat[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG" &&
     grep -qE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+--release[[:space:]]+Super_L[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+release' "$CFG"; then
     ok "hold-Super shows the default map and release hides it"
 else
@@ -84,7 +84,7 @@ else
 fi
 
 mode_count="$(grep -cE '^[[:space:]]*mode "[^"]+"[[:space:]]*\{' "$CFG")"
-reset_count="$(grep -cE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+mode "default";[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG")"
+reset_count="$(grep -cE '^[[:space:]]*bindsym[[:space:]]+--no-repeat[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+mode "default";[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG")"
 assert_eq "$reset_count" "$mode_count" "Super resets to default from every mode"
 
 

@@ -103,9 +103,9 @@ input type:touch {
     # Super press leaks into the guest and opens the GNOME overview.
     # Binding Super alone to nop makes Sway consume the press/release:
     # $mod+<key> bindings still work, the guest never sees the modifier.
-    bindsym --no-warn Super_L exec $wk show default
+    bindsym --no-repeat --no-warn Super_L exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R exec $wk show default
+    bindsym --no-repeat --no-warn Super_R exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
 
     # Start a terminal
@@ -287,9 +287,9 @@ bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy
 mode "resize" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # vim-style h/j/k/l resize, repeatable until Escape/Return
     # wk: Shrink width
@@ -315,9 +315,9 @@ bindsym $mod+space mode "leader"; exec $wk show leader
 mode "leader" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Focus left
     bindsym h exec $wk run 'focus left'
@@ -363,9 +363,9 @@ mode "leader" {
 mode "apps" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Terminal
     bindsym t exec $wk run 'exec ghostty'
@@ -385,9 +385,9 @@ mode "apps" {
 mode "screens" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Full screenshot (save)
     bindsym f exec $wk run 'exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"'
@@ -405,9 +405,9 @@ mode "screens" {
 mode "system" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Reload sway
     bindsym r exec $wk run 'reload'
@@ -431,9 +431,9 @@ mode "system" {
 mode "move" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Move left
     bindsym h exec $wk run 'move left'
@@ -451,9 +451,9 @@ mode "move" {
 mode "layout" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Split horizontal
     bindsym b exec $wk run 'splith'
@@ -471,9 +471,9 @@ mode "layout" {
 mode "workspaces" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Workspace 1
     bindsym ampersand exec $wk run 'workspace 1'
@@ -523,9 +523,9 @@ mode "workspaces" {
 mode "media" {
     # Super from inside any mode returns to the default chord map so the old
     # bindings work again; releasing Super hides the overlay.
-    bindsym --no-warn Super_L mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
     bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-warn Super_R mode "default"; exec $wk show default
+    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
     bindsym --no-warn --release Super_R exec $wk release
     # wk: Volume down
     bindsym h exec $wk run 'exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-'
