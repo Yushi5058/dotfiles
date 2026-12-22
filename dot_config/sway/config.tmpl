@@ -53,12 +53,9 @@ exec_always ~/.azotebg
 # This will lock your screen after 300 seconds of inactivity
 
 # swaylock effects (aur)
-         bindsym $mod+shift+x exec swaylock --clock --indicator
 
 # Cleaning mode: disables the typing keyboard (and with Ctrl, pointer devices)
 # so the laptop can be wiped down. Ends on a timer; power button still works.
-bindsym $mod+shift+F12 exec ~/.local/bin/kbd-clean 60
-bindsym $mod+Ctrl+F12 exec ~/.local/bin/kbd-clean 90 --pointer
 
 ### Input configuration
 #
@@ -94,145 +91,21 @@ input type:touch {
 
 ### Key bindings
 #
-# Basics:
-#
-    # VMware Workstation (XWayland) receives every unbound key, so a bare
-    # Super press leaks into the guest and opens the GNOME overview.
-    # Binding Super alone to nop makes Sway consume the press/release:
-    # $mod+<key> bindings still work, the guest never sees the modifier.
+# One entry point: $mod+space opens the leader map (rendered by which-key).
+# All actions live in the modes below; no legacy $mod+<key> shortcuts.
+# Bare Super is swallowed so VMware (XWayland) never sees it — $mod+<key>
+# bindings still work because the modifier is tracked normally.
     bindsym --no-warn Super_L nop
     bindsym --no-warn --release Super_L nop
     bindsym --no-warn Super_R nop
     bindsym --no-warn --release Super_R nop
 
-    # Start a terminal
-    bindsym $mod+Return exec $term
-
-    # Kill focused window
-    bindsym $mod+q kill
-
-    # Start your launcher
-    bindsym $mod+d exec $menu
-    # Fallback launcher (wofi) if fuzzel ever regresses/segfaults again
-    bindsym $mod+Shift+d exec 'wofi --show drun --prompt ">"'
-
-    # Start your browser
-    bindsym $mod+w exec floorp
-
-    # Drag floating windows by holding down $mod and left mouse button.
-    # Resize them with right mouse button + $mod.
-    # Despite the name, also works for non-floating windows.
-    # Change normal to inverse to use left mouse button for resizing and right
-    # mouse button for dragging.
+    # Drag floating windows with $mod + left mouse button, resize with right.
     floating_modifier $mod normal
 
-    # Reload the configuration file
-    bindsym $mod+shift+c reload
-
-    # Exit sway (logs you out of your Wayland session)
-    bindsym $mod+shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
-#
-# Moving around:
-#
-    # Move your focus around
-    bindsym $mod+$left focus left
-    bindsym $mod+$down focus down
-    bindsym $mod+$up focus up
-    bindsym $mod+$right focus right
-
-# Move the focused window with the same, but add Shift
-    bindsym $mod+shift+$left move left
-    bindsym $mod+shift+$down move down
-    bindsym $mod+shift+$up move up
-    bindsym $mod+shift+$right move right
-
-# no follow mouse cursor
-focus_follows_mouse no
-#mako dismiss notifications 
-bindsym Control+space exec makoctl dismiss
-bindsym Control+shift+space exec makoctl dismiss -a
-
-
-# install grim and slurp
-# Take a screenshot with all output and save it into screenshots
-bindsym $mod+Print exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
-# Take a Screenshot with the region select
-bindsym $mod+shift+Print exec grim -g "$(slurp)" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
-
-# install wl-clipboard
-# Fullscreen to Clipboard
-bindsym $mod+Ctrl+Print exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"
-
-# Selection to Clipboard
-bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send "Selection copied to clipboard"
-
-# Workspaces:
-#
-# Switch to workspace
-    bindsym $mod+ampersand workspace 1
-    bindsym $mod+eacute workspace 2
-    bindsym $mod+quotedbl workspace 3
-    bindsym $mod+apostrophe workspace 4
-    bindsym $mod+parenleft workspace 5
-    bindsym $mod+minus workspace 6	
-    bindsym $mod+egrave workspace 7
-    bindsym $mod+underscore workspace 8	
-    bindsym $mod+ccedilla workspace 9
-    bindsym $mod+agrave workspace 10
-
-    # Move focused container to workspace
-    bindsym $mod+shift+ampersand move container to workspace number 1
-    bindsym $mod+shift+eacute move container to workspace number 2
-    bindsym $mod+shift+quotedbl move container to workspace number 3
-    bindsym $mod+shift+apostrophe move container to workspace number 4
-    bindsym $mod+shift+parenleft move container to workspace number 5
-    bindsym $mod+shift+minus move container to workspace number 6
-    bindsym $mod+shift+egrave move container to workspace number 7
-    bindsym $mod+shift+underscore move container to workspace number 8
-    bindsym $mod+shift+ccedilla move container to workspace number 9
-    bindsym $mod+shift+agrave move container to workspace number 10
-    # Note: workspaces can have any name you want, not just numbers.
-    # We just use 1-10 as the default.
-
-# go back and forth
+# go back and forth between workspaces
     workspace_auto_back_and_forth yes
-#
-# Layout stuff:
-#
-    # You can "split" the current object of your focus with
-    # $mod+b or $mod+v, for horizontal and vertical splits
-    # respectively.
-    bindsym $mod+b splith
-    bindsym $mod+v splitv
 
-    # Switch the current container between different layout styles
-    #bindsym $mod+s layout stacking
-    #bindsym $mod+t layout tabbed
-    #bindsym $mod+shift+t layout toggle split
-
-    # Make the current focus fullscreen
-    bindsym $mod+f fullscreen
-
-    # Toggle the current focus between tiling and floating mode
-   # bindsym $mod+shift+f floating toggle
-
-    # Swap focus between the tiling area and the floating area
-    bindsym $mod+control+f focus mode_toggle
-
-    # Move focus to the parent container
-    #bindsym $mod+p focus parent
-#
-# Scratchpad:
-#
-    # Sway has a "scratchpad", which is a bag of holding for windows.
-    # You can send windows there and get them back later.
-
-    # Move the currently focused window to the scratchpad
-    #bindsym $mod+Shift+minus move scratchpad
-
-    # Show the next scratchpad window or hide the focused scratchpad window.
-    # If there are multiple scratchpad windows, this command cycles through them.
-    # bindsym $mod+minus scratchpad show
 #
 # Resizing containers:
 #
@@ -247,7 +120,6 @@ mode "resize" {
     bindsym Return mode "default"; exec $wk hide
     bindsym Escape mode "default"; exec $wk hide
 }
-bindsym $mod+r mode "resize"; exec $wk show resize
 bindsym $mod+space mode "leader"; exec $wk show leader
 
 # which-key leader map: every leaf runs through `run`, which hides the popup,
@@ -397,20 +269,14 @@ exec_always gsettings set $gnome-schema font-name 'Ubuntu 11'
 
 # Keybinding to open copyq
 exec_always copyq &
-bindsym $mod+c exec copyq show
 
 # make copyq a floating window
 for_window [app_id="com.github.hluk.copyq"] floating enable, resize set 1200 800,  move absolute position centered 
 
 
 # Volume controls with wpctl (wireplumber)
-bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
-bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
-bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
 # Sreen brightness controls with Brightnessctl
-bindsym XF86MonBrightnessUp exec brightnessctl set +5%
-bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
 
 
 # Cursor theme (Wayland)
