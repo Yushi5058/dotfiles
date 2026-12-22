@@ -47,6 +47,25 @@ build_json() {
         printf '%s' "$s"
     }
 
+    # Show readable keys for the AZERTY keysyms used by the workspace binds.
+    display_key() {
+        local k="$1" base="${1#Shift+}" d=""
+        case "$base" in
+            ampersand)  d="1" ;;
+            eacute)     d="2" ;;
+            quotedbl)   d="3" ;;
+            apostrophe) d="4" ;;
+            parenleft)  d="5" ;;
+            minus)      d="6" ;;
+            egrave)     d="7" ;;
+            underscore) d="8" ;;
+            ccedilla)   d="9" ;;
+            agrave)     d="0" ;;
+            *)          printf '%s' "$1"; return ;;
+        esac
+        if [[ "$k" == Shift+* ]]; then printf '⇧%s' "$d"; else printf '%s' "$d"; fi
+    }
+
     local in_mode=""
     local -a entries=()
     local re_mode='^[[:space:]]*mode[[:space:]]+"([^"]+)"[[:space:]]*\{'
@@ -79,7 +98,7 @@ build_json() {
         done
         (( i < ${#toks[@]} )) || continue
         local key
-        key="$(expand "${toks[$i]}")"
+        key="$(display_key "$(expand "${toks[$i]}")")"
         local action=""
         local j=$((i + 1))
         while (( j < ${#toks[@]} )); do

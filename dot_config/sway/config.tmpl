@@ -260,13 +260,18 @@ mode "leader" {
 
     bindsym t exec $wk run 'exec ghostty' # wk: Terminal
     bindsym d exec $wk run 'exec fuzzel' # wk: Launcher
-    bindsym w exec $wk run 'exec floorp' # wk: Browser
+    bindsym b exec $wk run 'exec floorp' # wk: Browser
     bindsym c exec $wk run 'exec copyq show' # wk: CopyQ
     bindsym q exec $wk run 'kill' # wk: Kill window
 
     bindsym r mode "resize"; exec $wk show resize # wk: Resize
     bindsym a mode "apps"; exec $wk show apps # wk: Apps
     bindsym s mode "system"; exec $wk show system # wk: System
+    bindsym p mode "screens"; exec $wk show screens # wk: Screens
+    bindsym m mode "move"; exec $wk show move # wk: Move window
+    bindsym g mode "layout"; exec $wk show layout # wk: Layout
+    bindsym w mode "workspaces"; exec $wk show workspaces # wk: Workspaces
+    bindsym v mode "media"; exec $wk show media # wk: Media
 
     bindsym Escape mode "default"; exec $wk hide
     bindsym Return mode "default"; exec $wk hide
@@ -276,17 +281,88 @@ mode "apps" {
     bindsym t exec $wk run 'exec ghostty' # wk: Terminal
     bindsym b exec $wk run 'exec floorp' # wk: Browser
     bindsym d exec $wk run 'exec fuzzel' # wk: Launcher
+    bindsym o exec $wk run 'exec wofi --show drun' # wk: Wofi fallback
     bindsym c exec $wk run 'exec copyq show' # wk: CopyQ
 
     bindsym Escape mode "default"; exec $wk hide
     bindsym Return mode "default"; exec $wk hide
 }
 
+mode "screens" {
+    bindsym f exec $wk run 'exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"' # wk: Full screenshot (save)
+    bindsym r exec $wk run 'exec geom=$(slurp) && grim -g "$geom" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"' # wk: Region screenshot (save)
+    bindsym c exec $wk run 'exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"' # wk: Full → clipboard
+    bindsym Shift+c exec $wk run 'exec geom=$(slurp) && grim -g "$geom" - | wl-copy && notify-send "Selection copied to clipboard"' # wk: Region → clipboard
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
 mode "system" {
-    bindsym s exec $wk run 'exec grim - | wl-copy' # wk: Screenshot to clipboard
     bindsym r exec $wk run 'reload' # wk: Reload sway
     bindsym l exec $wk run 'exec swaylock --clock --indicator' # wk: Lock screen
     bindsym x exec $wk run 'exec swaymsg exit' # wk: Exit sway
+    bindsym k exec $wk run 'exec ~/.local/bin/kbd-clean 60' # wk: Keyboard cleaning (60s)
+    bindsym Shift+k exec $wk run 'exec ~/.local/bin/kbd-clean 90 --pointer' # wk: Keyboard + pointer cleaning
+    bindsym n exec $wk run 'exec makoctl dismiss' # wk: Dismiss notification
+    bindsym Shift+n exec $wk run 'exec makoctl dismiss -a' # wk: Dismiss all notifications
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "move" {
+    bindsym h exec $wk run 'move left' # wk: Move left
+    bindsym j exec $wk run 'move down' # wk: Move down
+    bindsym k exec $wk run 'move up' # wk: Move up
+    bindsym l exec $wk run 'move right' # wk: Move right
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "layout" {
+    bindsym b exec $wk run 'splith' # wk: Split horizontal
+    bindsym v exec $wk run 'splitv' # wk: Split vertical
+    bindsym f exec $wk run 'fullscreen' # wk: Fullscreen
+    bindsym t exec $wk run 'focus mode_toggle' # wk: Focus tiling/floating
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "workspaces" {
+    bindsym ampersand exec $wk run 'workspace 1' # wk: Workspace 1
+    bindsym eacute exec $wk run 'workspace 2' # wk: Workspace 2
+    bindsym quotedbl exec $wk run 'workspace 3' # wk: Workspace 3
+    bindsym apostrophe exec $wk run 'workspace 4' # wk: Workspace 4
+    bindsym parenleft exec $wk run 'workspace 5' # wk: Workspace 5
+    bindsym minus exec $wk run 'workspace 6' # wk: Workspace 6
+    bindsym egrave exec $wk run 'workspace 7' # wk: Workspace 7
+    bindsym underscore exec $wk run 'workspace 8' # wk: Workspace 8
+    bindsym ccedilla exec $wk run 'workspace 9' # wk: Workspace 9
+    bindsym agrave exec $wk run 'workspace 10' # wk: Workspace 10
+    bindsym Shift+ampersand exec $wk run 'move container to workspace number 1' # wk: Move container → 1
+    bindsym Shift+eacute exec $wk run 'move container to workspace number 2' # wk: Move container → 2
+    bindsym Shift+quotedbl exec $wk run 'move container to workspace number 3' # wk: Move container → 3
+    bindsym Shift+apostrophe exec $wk run 'move container to workspace number 4' # wk: Move container → 4
+    bindsym Shift+parenleft exec $wk run 'move container to workspace number 5' # wk: Move container → 5
+    bindsym Shift+minus exec $wk run 'move container to workspace number 6' # wk: Move container → 6
+    bindsym Shift+egrave exec $wk run 'move container to workspace number 7' # wk: Move container → 7
+    bindsym Shift+underscore exec $wk run 'move container to workspace number 8' # wk: Move container → 8
+    bindsym Shift+ccedilla exec $wk run 'move container to workspace number 9' # wk: Move container → 9
+    bindsym Shift+agrave exec $wk run 'move container to workspace number 10' # wk: Move container → 10
+
+    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"; exec $wk hide
+}
+
+mode "media" {
+    bindsym h exec $wk run 'exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-' # wk: Volume down
+    bindsym l exec $wk run 'exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+' # wk: Volume up
+    bindsym m exec $wk run 'exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle' # wk: Mute
+    bindsym j exec $wk run 'exec brightnessctl set 5%-' # wk: Brightness down
+    bindsym k exec $wk run 'exec brightnessctl set +5%' # wk: Brightness up
 
     bindsym Escape mode "default"; exec $wk hide
     bindsym Return mode "default"; exec $wk hide

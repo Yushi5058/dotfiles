@@ -81,7 +81,7 @@
 
 (defwindow which-key
   :monitor 0
-  :geometry (geometry :x "0%" :y "24px" :width "680px" :height "240px" :anchor "bottom center")
+  :geometry (geometry :x "0%" :y "24px" :width "760px" :height "320px" :anchor "bottom center")
   :stacking "overlay"
   :focusable false
   :namespace "which-key"
