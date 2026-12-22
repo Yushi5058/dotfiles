@@ -44,6 +44,10 @@ mode "resize" {
     bindsym $left resize shrink width 10px # wk: Shrink width
     bindsym $right resize grow width 10px # wk: Grow width
 }
+mode "ws" {
+    bindsym ampersand workspace 1 # wk: Workspace 1
+    bindsym Shift+ampersand move container to workspace number 1 # wk: Move → 1
+}
 mode "empty" {
     bindsym Escape mode "default"
 }
@@ -73,6 +77,12 @@ json="${json#whichkey_rows=}"
 assert_eq "$(jq -r '.[0][0].key' <<<"$json")" "h" "sway variable expanded to key"
 assert_eq "$(jq -r '.[0][1].key' <<<"$json")" "l" "right variable expanded"
 assert_eq "$(sed -n '1p' "$WORK/capture/update")" "whichkey_title=Resize" "resize title"
+
+run show ws
+json="$(sed -n '2p' "$WORK/capture/update")"
+json="${json#whichkey_rows=}"
+assert_eq "$(jq -r '.[0][0].key' <<<"$json")" "1" "AZERTY ampersand displays as 1"
+assert_eq "$(jq -r '.[0][1].key' <<<"$json")" "⇧1" "shifted ampersand displays as ⇧1"
 
 run show empty
 assert_eq "$(sed -n '2p' "$WORK/capture/update")" "whichkey_rows=[]" "empty mode yields empty rows"
