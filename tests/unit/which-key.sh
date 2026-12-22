@@ -48,23 +48,36 @@ set $left h
 set $down j
 set $up k
 set $right l
-bindsym $mod+space mode "leader"; exec $wk show leader # wk: Leader menu
-bindsym $mod+ampersand workspace 1 # wk: Workspace 1
-bindsym Control+space exec makoctl dismiss # wk: Dismiss notification
+# wk: Leader menu
+bindsym $mod+space mode "leader"; exec $wk show leader
+# wk: Workspace 1
+bindsym $mod+ampersand workspace 1
+# wk: Dismiss notification
+bindsym Control+space exec makoctl dismiss
 bindsym Super_L exec false
+# wk: Should not attach
+# separator comment
+bindsym $mod+minus workspace 6
 mode "leader" {
-    bindsym h focus left # wk: Focus left
-    bindsym t exec ghostty # wk: Terminal
-    bindsym --no-warn r mode "resize"; exec hide # wk: Resize
+    # wk: Focus left
+    bindsym h focus left
+    # wk: Terminal
+    bindsym t exec ghostty
+    # wk: Resize
+    bindsym --no-warn r mode "resize"; exec hide
     bindsym Escape mode "default"
 }
 mode "resize" {
-    bindsym $left resize shrink width 10px # wk: Shrink width
-    bindsym $right resize grow width 10px # wk: Grow width
+    # wk: Shrink width
+    bindsym $left resize shrink width 10px
+    # wk: Grow width
+    bindsym $right resize grow width 10px
 }
 mode "ws" {
-    bindsym ampersand workspace 1 # wk: Workspace 1
-    bindsym Shift+ampersand move container to workspace number 1 # wk: Move → 1
+    # wk: Workspace 1
+    bindsym ampersand workspace 1
+    # wk: Move → 1
+    bindsym Shift+ampersand move container to workspace number 1
 }
 mode "empty" {
     bindsym Escape mode "default"
@@ -85,6 +98,7 @@ assert_eq "$(jq -r '.[0][1].key' <<<"$json")" "Super+1" "root AZERTY chord displ
 assert_eq "$(jq -r '.[0][2].key' <<<"$json")" "Ctrl+space" "control chord display"
 assert_eq "$(jq -r '.[0][1].desc' <<<"$json")" "Workspace 1" "root description parsed"
 assert_eq "$(jq -r '.[0] | length' <<<"$json")" "3" "unannotated root bind omitted"
+assert_eq "$(jq -r '[.[][]] | map(select(.desc == "Should not attach")) | length' <<<"$json")" "0" "orphan label does not leak"
 
 run show leader
 title_line="$(sed -n '1p' "$WORK/capture/update")"

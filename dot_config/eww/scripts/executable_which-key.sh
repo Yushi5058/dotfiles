@@ -92,11 +92,29 @@ build_json() {
     }
 
     local in_mode=""
+    local pending=""
     local -a entries=()
     local re_mode='^[[:space:]]*mode[[:space:]]+"([^"]+)"[[:space:]]*\{'
-    local re_bind='^[[:space:]]*bindsym[[:space:]]+([^#]*)[[:space:]]*#[[:space:]]*wk:[[:space:]]*(.+)$'
+    local re_wk='^[[:space:]]*#[[:space:]]*wk:[[:space:]]*(.+)$'
+    local re_bind='^[[:space:]]*bindsym[[:space:]]+(.+)$'
 
     while IFS= read -r line || [[ -n "$line" ]]; do
+        # `# wk: Label` is a standalone comment line preceding its bindsym:
+        # Sway keeps inline comments as command arguments, so annotations
+        # must never share the bindsym line.
+        if [[ "$line" =~ $re_wk ]]; then
+            pending="${BASH_REMATCH[1]}"
+            pending="${pending%"${pending##*[![:space:]]}"}"
+            continue
+        fi
+        if [[ "$line" =~ ^[[:space:]]*# ]] || [[ -z "${line//[[:space:]]/}" ]]; then
+            # A label only applies to the line directly under it; any other
+            # comment or blank line drops it so it cannot leak to a later bind.
+            pending=""
+            continue
+        fi
+        local label="$pending"
+        pending=""
         if [[ -z "$in_mode" ]]; then
             if [[ "$line" =~ $re_mode ]]; then
                 in_mode="${BASH_REMATCH[1]}"
@@ -111,11 +129,10 @@ build_json() {
             fi
             [[ "$in_mode" == "$wanted" ]] || continue
         fi
+        [[ -n "$label" ]] || continue
         [[ "$line" =~ $re_bind ]] || continue
 
-        local left="${BASH_REMATCH[1]}" desc="${BASH_REMATCH[2]}"
-        desc="${desc#"${desc%%[![:space:]]*}"}"
-        desc="${desc%"${desc##*[![:space:]]}"}"
+        local left="${BASH_REMATCH[1]}" desc="$label"
 
         # bindsym [--flag ...] <key> <action...>
         local -a toks=()
