@@ -54,14 +54,14 @@ exec_always ~/.azotebg
 
 # swaylock effects (aur)
          # wk: Lock screen
-         bindsym $mod+shift+x exec swaylock --clock --indicator
+         bindsym $mod+shift+x exec $wk hide; exec swaylock --clock --indicator
 
 # Cleaning mode: disables the typing keyboard (and with Ctrl, pointer devices)
 # so the laptop can be wiped down. Ends on a timer; power button still works.
 # wk: Keyboard cleaning (60s)
-bindsym $mod+shift+F12 exec ~/.local/bin/kbd-clean 60
+bindsym $mod+shift+F12 exec $wk hide; exec ~/.local/bin/kbd-clean 60
 # wk: Keyboard + pointer cleaning
-bindsym $mod+Ctrl+F12 exec ~/.local/bin/kbd-clean 90 --pointer
+bindsym $mod+Ctrl+F12 exec $wk hide; exec ~/.local/bin/kbd-clean 90 --pointer
 
 ### Input configuration
 #
@@ -110,22 +110,22 @@ input type:touch {
 
     # Start a terminal
     # wk: Terminal
-    bindsym $mod+Return exec $term
+    bindsym $mod+Return exec $wk hide; exec $term
 
     # Kill focused window
     # wk: Kill window
-    bindsym $mod+q kill
+    bindsym $mod+q exec $wk hide; kill
 
     # Start your launcher
     # wk: Launcher
-    bindsym $mod+d exec $menu
+    bindsym $mod+d exec $wk hide; exec $menu
     # Fallback launcher (wofi) if fuzzel ever regresses/segfaults again
     # wk: Wofi fallback
-    bindsym $mod+Shift+d exec 'wofi --show drun --prompt ">"'
+    bindsym $mod+Shift+d exec $wk hide; exec 'wofi --show drun --prompt ">"'
 
     # Start your browser
     # wk: Browser
-    bindsym $mod+w exec floorp
+    bindsym $mod+w exec $wk hide; exec floorp
 
     # Drag floating windows by holding down $mod and left mouse button.
     # Resize them with right mouse button + $mod.
@@ -136,105 +136,105 @@ input type:touch {
 
     # Reload the configuration file
     # wk: Reload sway
-    bindsym $mod+shift+c reload
+    bindsym $mod+shift+c exec $wk hide; reload
 
     # Exit sway (logs you out of your Wayland session)
     # wk: Exit sway
-    bindsym $mod+shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+    bindsym $mod+shift+e exec $wk hide; exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 #
 # Moving around:
 #
     # Move your focus around
     # wk: Focus left
-    bindsym $mod+$left focus left
+    bindsym $mod+$left exec $wk hide; focus left
     # wk: Focus down
-    bindsym $mod+$down focus down
+    bindsym $mod+$down exec $wk hide; focus down
     # wk: Focus up
-    bindsym $mod+$up focus up
+    bindsym $mod+$up exec $wk hide; focus up
     # wk: Focus right
-    bindsym $mod+$right focus right
+    bindsym $mod+$right exec $wk hide; focus right
 
 # Move the focused window with the same, but add Shift
     # wk: Move left
-    bindsym $mod+shift+$left move left
+    bindsym $mod+shift+$left exec $wk hide; move left
     # wk: Move down
-    bindsym $mod+shift+$down move down
+    bindsym $mod+shift+$down exec $wk hide; move down
     # wk: Move up
-    bindsym $mod+shift+$up move up
+    bindsym $mod+shift+$up exec $wk hide; move up
     # wk: Move right
-    bindsym $mod+shift+$right move right
+    bindsym $mod+shift+$right exec $wk hide; move right
 
 # no follow mouse cursor
 focus_follows_mouse no
 #mako dismiss notifications 
 # wk: Dismiss notification
-bindsym Control+space exec makoctl dismiss
+bindsym Control+space exec $wk hide; exec makoctl dismiss
 # wk: Dismiss all notifications
-bindsym Control+shift+space exec makoctl dismiss -a
+bindsym Control+shift+space exec $wk hide; exec makoctl dismiss -a
 
 
 # install grim and slurp
 # Take a screenshot with all output and save it into screenshots
 # wk: Full screenshot (save)
-bindsym $mod+Print exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
+bindsym $mod+Print exec $wk hide; exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
 # Take a Screenshot with the region select
 # wk: Region screenshot (save)
-bindsym $mod+shift+Print exec grim -g "$(slurp)" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
+bindsym $mod+shift+Print exec $wk hide; exec grim -g "$(slurp)" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
 
 # install wl-clipboard
 # Fullscreen to Clipboard
 # wk: Full → clipboard
-bindsym $mod+Ctrl+Print exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"
+bindsym $mod+Ctrl+Print exec $wk hide; exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"
 
 # Selection to Clipboard
 # wk: Region → clipboard
-bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send "Selection copied to clipboard"
+bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy && notify-send "Selection copied to clipboard"
 
 # Workspaces:
 #
 # Switch to workspace
     # wk: Workspace 1
-    bindsym $mod+ampersand workspace 1
+    bindsym $mod+ampersand exec $wk hide; workspace 1
     # wk: Workspace 2
-    bindsym $mod+eacute workspace 2
+    bindsym $mod+eacute exec $wk hide; workspace 2
     # wk: Workspace 3
-    bindsym $mod+quotedbl workspace 3
+    bindsym $mod+quotedbl exec $wk hide; workspace 3
     # wk: Workspace 4
-    bindsym $mod+apostrophe workspace 4
+    bindsym $mod+apostrophe exec $wk hide; workspace 4
     # wk: Workspace 5
-    bindsym $mod+parenleft workspace 5
+    bindsym $mod+parenleft exec $wk hide; workspace 5
     # wk: Workspace 6
-    bindsym $mod+minus workspace 6
+    bindsym $mod+minus exec $wk hide; workspace 6
     # wk: Workspace 7
-    bindsym $mod+egrave workspace 7
+    bindsym $mod+egrave exec $wk hide; workspace 7
     # wk: Workspace 8
-    bindsym $mod+underscore workspace 8
+    bindsym $mod+underscore exec $wk hide; workspace 8
     # wk: Workspace 9
-    bindsym $mod+ccedilla workspace 9
+    bindsym $mod+ccedilla exec $wk hide; workspace 9
     # wk: Workspace 10
-    bindsym $mod+agrave workspace 10
+    bindsym $mod+agrave exec $wk hide; workspace 10
 
     # Move focused container to workspace
     # wk: Move container → 1
-    bindsym $mod+shift+ampersand move container to workspace number 1
+    bindsym $mod+shift+ampersand exec $wk hide; move container to workspace number 1
     # wk: Move container → 2
-    bindsym $mod+shift+eacute move container to workspace number 2
+    bindsym $mod+shift+eacute exec $wk hide; move container to workspace number 2
     # wk: Move container → 3
-    bindsym $mod+shift+quotedbl move container to workspace number 3
+    bindsym $mod+shift+quotedbl exec $wk hide; move container to workspace number 3
     # wk: Move container → 4
-    bindsym $mod+shift+apostrophe move container to workspace number 4
+    bindsym $mod+shift+apostrophe exec $wk hide; move container to workspace number 4
     # wk: Move container → 5
-    bindsym $mod+shift+parenleft move container to workspace number 5
+    bindsym $mod+shift+parenleft exec $wk hide; move container to workspace number 5
     # wk: Move container → 6
-    bindsym $mod+shift+minus move container to workspace number 6
+    bindsym $mod+shift+minus exec $wk hide; move container to workspace number 6
     # wk: Move container → 7
-    bindsym $mod+shift+egrave move container to workspace number 7
+    bindsym $mod+shift+egrave exec $wk hide; move container to workspace number 7
     # wk: Move container → 8
-    bindsym $mod+shift+underscore move container to workspace number 8
+    bindsym $mod+shift+underscore exec $wk hide; move container to workspace number 8
     # wk: Move container → 9
-    bindsym $mod+shift+ccedilla move container to workspace number 9
+    bindsym $mod+shift+ccedilla exec $wk hide; move container to workspace number 9
     # wk: Move container → 10
-    bindsym $mod+shift+agrave move container to workspace number 10
+    bindsym $mod+shift+agrave exec $wk hide; move container to workspace number 10
     # Note: workspaces can have any name you want, not just numbers.
     # We just use 1-10 as the default.
 
@@ -247,9 +247,9 @@ bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send
     # $mod+b or $mod+v, for horizontal and vertical splits
     # respectively.
     # wk: Split horizontal
-    bindsym $mod+b splith
+    bindsym $mod+b exec $wk hide; splith
     # wk: Split vertical
-    bindsym $mod+v splitv
+    bindsym $mod+v exec $wk hide; splitv
 
     # Switch the current container between different layout styles
     #bindsym $mod+s layout stacking
@@ -258,14 +258,14 @@ bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send
 
     # Make the current focus fullscreen
     # wk: Fullscreen
-    bindsym $mod+f fullscreen
+    bindsym $mod+f exec $wk hide; fullscreen
 
     # Toggle the current focus between tiling and floating mode
    # bindsym $mod+shift+f floating toggle
 
     # Swap focus between the tiling area and the floating area
     # wk: Focus tiling/floating
-    bindsym $mod+control+f focus mode_toggle
+    bindsym $mod+control+f exec $wk hide; focus mode_toggle
 
     # Move focus to the parent container
     #bindsym $mod+p focus parent
@@ -572,7 +572,7 @@ exec_always gsettings set $gnome-schema font-name 'Ubuntu 11'
 # Keybinding to open copyq
 exec_always copyq &
 # wk: CopyQ
-bindsym $mod+c exec copyq show
+bindsym $mod+c exec $wk hide; exec copyq show
 
 # make copyq a floating window
 for_window [app_id="com.github.hluk.copyq"] floating enable, resize set 1200 800,  move absolute position centered 
@@ -580,17 +580,17 @@ for_window [app_id="com.github.hluk.copyq"] floating enable, resize set 1200 800
 
 # Volume controls with wpctl (wireplumber)
 # wk: Volume up
-bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioRaiseVolume exec $wk hide; exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
 # wk: Volume down
-bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioLowerVolume exec $wk hide; exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
 # wk: Mute
-bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86AudioMute exec $wk hide; exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
 # Sreen brightness controls with Brightnessctl
 # wk: Brightness up
-bindsym XF86MonBrightnessUp exec brightnessctl set +5%
+bindsym XF86MonBrightnessUp exec $wk hide; exec brightnessctl set +5%
 # wk: Brightness down
-bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
+bindsym XF86MonBrightnessDown exec $wk hide; exec brightnessctl set 5%-
 
 
 # Cursor theme (Wayland)
