@@ -33,6 +33,31 @@ while (( $# )); do
     esac
 done
 
+# systemd --user does not inherit SSH_AUTH_SOCK from the interactive shell's
+# keychain agent, and the SSH key is passphrase-protected (only usable through
+# that agent). Load keychain's per-host env file when no live socket exists.
+agent_usable() {
+    [[ -n "${SSH_AUTH_SOCK:-}" ]] && ssh-add -l >/dev/null 2>&1
+}
+
+load_keychain_agent() {
+    agent_usable && return 0
+    local host kc_env
+    host="$(hostname -s 2>/dev/null || uname -n)"
+    kc_env="$HOME/.keychain/${host%%.*}-sh"
+    if [[ -r "$kc_env" ]]; then
+        # shellcheck disable=SC1090
+        . "$kc_env"
+        export SSH_AUTH_SOCK SSH_AGENT_PID
+    fi
+    if ! agent_usable; then
+        echo "git-mirror-sync: warning: no usable SSH agent (SSH_AUTH_SOCK)" >&2
+    fi
+    return 0
+}
+
+load_keychain_agent
+
 # One run at a time (timer + manual), even when a fetch is slow.
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/git-mirror-sync.lock" 2>/dev/null || exit 0
 flock -n 9 || { echo "git-mirror-sync: another run is active"; exit 0; }
