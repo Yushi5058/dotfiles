@@ -1,11 +1,10 @@
 #!/bin/bash
-# Guards the Sway keymap invariants:
-# - legacy $mod+... binds are restored and every root binding is preceded by a
-#   standalone `# wk:` comment (Sway treats inline comments as arguments — that
-#   bug once created duplicate workspaces)
-# - pressing Super shows that overlay; releasing it hides unless a mode is active
-# - every mode resets to default on Super so old binds work from any submode
-# - leader remains reachable via $mod+space and its leaves route through which-key
+# Guards the current Sway keymap invariants (pre-which-key setup):
+# - no inline comments on bindsym lines (Sway keeps them as command arguments)
+# - bare Super nop bindings are present (VMware XWayland workaround)
+# - no which-key overlay hooks remain
+# - resize mode + its original $mod+r binding are intact
+# - cheatsheet.md exists
 # shellcheck disable=SC2034 # read by assert.sh's finish()
 T_NAME="sway-keybinds"
 # shellcheck source=tests/lib/assert.sh
@@ -13,95 +12,39 @@ T_NAME="sway-keybinds"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CFG="$REPO_ROOT/dot_config/sway/config.tmpl"
+SHEET="$REPO_ROOT/dot_config/sway/cheatsheet.md"
 
 assert_exists "$CFG" "sway config template exists"
+assert_exists "$SHEET" "keybind cheatsheet exists"
 
-if grep -qE '^[[:space:]]*bindsym.*#[[:space:]]*wk:' "$CFG"; then
-    bad "inline # wk: annotation on a bindsym line (Sway keeps it as command args)"
+if grep -qE '^[[:space:]]*bindsym[^#]*#' "$CFG"; then
+    bad "inline comment on a bindsym line (Sway would keep it as arguments)"
 else
-    ok "no inline # wk: annotations on bindsym lines"
+    ok "no inline comments on bindsym lines"
 fi
 
-root_binds="$(awk '
-    {
-        depth = depth + gsub(/\{/, "{") - gsub(/\}/, "}")
-        line = $0
-        is_bind = line ~ /^[[:space:]]*bindsym[[:space:]]/
-        if (depth == 0 && is_bind && line !~ /Super_[LR]/) print line
-    }
-' "$CFG")"
+super_nops="$(grep -cE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+--release[[:space:]]+Super_[LR][[:space:]]+nop$' "$CFG")"
+assert_eq "$super_nops" "2" "bare Super_L/Super_R release nop binds present"
 
-if grep -qE '^[[:space:]]*bindsym' <<<"$root_binds"; then
-    ok "legacy root bindings restored ($(wc -l <<<"$root_binds") binds)"
+if grep -qE 'exec \$wk|\$wk show|\$wk hide|which-key' "$CFG"; then
+    bad "which-key overlay hooks still present in sway config"
 else
-    bad "no legacy root bindings found"
+    ok "no which-key overlay hooks in sway config"
 fi
 
-unannotated="$(awk '
-    {
-        depth = depth + gsub(/\{/, "{") - gsub(/\}/, "}")
-        line = $0
-        is_bind = line ~ /^[[:space:]]*bindsym[[:space:]]/
-        if (depth == 0 && is_bind && line !~ /Super_[LR]/ &&
-            prev !~ /^[[:space:]]*#[[:space:]]*wk:/) print line
-        prev = line
-    }
-' "$CFG")"
-if [[ -z "$unannotated" ]]; then
-    ok "every root binding is preceded by a # wk: label"
+if grep -qE '^[[:space:]]*mode "resize"[[:space:]]*\{' "$CFG" &&
+    grep -qE '^[[:space:]]*bindsym[[:space:]]+\$mod\+r[[:space:]]+mode "resize"$' "$CFG" &&
+    grep -qE '^[[:space:]]*bindsym[[:space:]]+\$left[[:space:]]+resize shrink width 10px$' "$CFG" &&
+    grep -qE '^[[:space:]]*bindsym[[:space:]]+Escape[[:space:]]+mode "default"$' "$CFG"; then
+    ok "resize mode and \$mod+r binding intact"
 else
-    bad "root bindings without a preceding # wk: label: $(head -3 <<<"$unannotated")"
+    bad "resize mode / \$mod+r binding missing or altered"
 fi
 
-if grep -qE '^[[:space:]]*bindsym[[:space:]]+\$mod\+space[[:space:]]+mode "leader"' <<<"$root_binds"; then
-    ok "leader is reachable via \$mod+space"
+if grep -q 'Super+Return' "$SHEET" && grep -q 'Super+Print' "$SHEET" && grep -q 'Super+r' "$SHEET"; then
+    ok "cheatsheet covers basics, screenshots and resize"
 else
-    bad "leader is reachable via \$mod+space"
-fi
-
-if grep -qE '^[[:space:]]*bindsym[[:space:]]+--no-repeat[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG" &&
-    grep -qE '^[[:space:]]*bindsym[[:space:]]+--no-warn[[:space:]]+--release[[:space:]]+Super_L[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+release' "$CFG"; then
-    ok "hold-Super shows the default map and release hides it"
-else
-    bad "hold-Super show/release bindings"
-fi
-
-if grep -qE '^[[:space:]]*mode "leader"[[:space:]]*\{' "$CFG"; then
-    ok "leader mode block present"
-else
-    bad "leader mode block present"
-fi
-
-leader_body="$(awk '
-    /^[[:space:]]*mode "leader"/ { inleader = 1; next }
-    inleader && /^}/ { inleader = 0; next }
-    inleader { print }
-' "$CFG")"
-if grep -qE '^[[:space:]]*bindsym.*exec \$wk run' <<<"$leader_body"; then
-    ok "leader leaves route through which-key run"
-else
-    bad "leader leaves route through which-key run"
-fi
-
-mode_count="$(grep -cE '^[[:space:]]*mode "[^"]+"[[:space:]]*\{' "$CFG")"
-reset_count="$(grep -cE '^[[:space:]]*bindsym[[:space:]]+--no-repeat[[:space:]]+--no-warn[[:space:]]+Super_L[[:space:]]+mode "default";[[:space:]]+exec[[:space:]]+\$wk[[:space:]]+show default' "$CFG")"
-assert_eq "$reset_count" "$mode_count" "Super resets to default from every mode"
-
-
-hidden_actions="$(awk '
-    {
-        depth = depth + gsub(/\{/, "{") - gsub(/\}/, "}")
-        line = $0
-        is_bind = line ~ /^[[:space:]]*bindsym[[:space:]]/
-        if (depth == 0 && is_bind && line !~ /Super_[LR]/ &&
-            line !~ /\$mod\+space[[:space:]]+mode/ && line !~ /\$mod\+r[[:space:]]+mode/ &&
-            line !~ /exec \$wk hide;/) print line
-    }
-' "$CFG")"
-if [[ -z "$hidden_actions" ]]; then
-    ok "every root action hides the overlay on execution"
-else
-    bad "root actions missing hide prefix: $(head -3 <<<"$hidden_actions")"
+    bad "cheatsheet missing key sections"
 fi
 
 finish
