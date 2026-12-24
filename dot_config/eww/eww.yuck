@@ -75,31 +75,6 @@
 (defpoll bluetooth_tooltip :interval "10s"
   "bluetoothctl devices Connected 2>/dev/null | head -1 | awk '{print $2}' | xargs -r -I{} bluetoothctl info {} 2>/dev/null | awk -F: '/Name:|Battery Percentage:/ {gsub(/^ +/,\"\",$2); if ($1 ~ /Battery/) {split($2,a,\"(\"); gsub(/[^0-9]/,\"\",a[2]); printf \"%s: %s%%\", $1, a[2]} else printf \"%s: %s\", $1, $2}'")
 
-;; which-key overlay data (updated by ~/.config/eww/scripts/which-key.sh)
-(defvar whichkey_title "Leader")
-(defvar whichkey_rows "[]")
-
-(defwindow which-key
-  :monitor 0
-  :geometry (geometry :x "0%" :y "24px" :width "1200px" :height "500px" :anchor "bottom center")
-  :stacking "overlay"
-  :focusable false
-  :namespace "which-key"
-  (whichkey))
-
-(defwidget whichkey []
-  (box :class "which-key" :orientation "v" :space-evenly false :spacing 10
-    (box :class "wk-header" :orientation "h" :space-evenly false :spacing 8
-      (label :class "wk-title" :text whichkey_title)
-      (label :class "wk-hint" :text "Esc / Return to close"))
-    (box :class "wk-grid" :orientation "v" :space-evenly false :spacing 6
-      (for row in whichkey_rows
-        (box :class "wk-row" :orientation "h" :space-evenly false :spacing 20
-          (for cell in row
-            (box :class {cell.group ? "wk-cell group" : "wk-cell"} :orientation "h" :space-evenly false :spacing 8
-              (label :class "wk-key" :text "${cell.key}")
-              (label :class "wk-desc" :text "${cell.desc}"))))))))
-
 (defwindow bar
   :monitor 0
   :geometry (geometry :x "0%" :y "0%" :width "100%" :height "34px" :anchor "top center")

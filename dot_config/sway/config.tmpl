@@ -16,8 +16,6 @@ set $right l
 set $term ghostty
 # app launcher (fuzzel: fzf matching + launch-count cache)
 set $menu 'fuzzel'
-# which-key overlay helper
-set $wk ~/.config/eww/scripts/which-key.sh
 
 
 
@@ -53,15 +51,12 @@ exec_always ~/.azotebg
 # This will lock your screen after 300 seconds of inactivity
 
 # swaylock effects (aur)
-         # wk: Lock screen
-         bindsym $mod+shift+x exec $wk hide; exec swaylock --clock --indicator
+         bindsym $mod+shift+x exec swaylock --clock --indicator
 
 # Cleaning mode: disables the typing keyboard (and with Ctrl, pointer devices)
 # so the laptop can be wiped down. Ends on a timer; power button still works.
-# wk: Keyboard cleaning (60s)
-bindsym $mod+shift+F12 exec $wk hide; exec ~/.local/bin/kbd-clean 60
-# wk: Keyboard + pointer cleaning
-bindsym $mod+Ctrl+F12 exec $wk hide; exec ~/.local/bin/kbd-clean 90 --pointer
+bindsym $mod+shift+F12 exec ~/.local/bin/kbd-clean 60
+bindsym $mod+Ctrl+F12 exec ~/.local/bin/kbd-clean 90 --pointer
 
 ### Input configuration
 #
@@ -103,29 +98,24 @@ input type:touch {
     # Super press leaks into the guest and opens the GNOME overview.
     # Binding Super alone to nop makes Sway consume the press/release:
     # $mod+<key> bindings still work, the guest never sees the modifier.
-    bindsym --no-repeat --no-warn Super_L exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
+    bindsym --no-warn Super_L nop
+    bindsym --no-warn --release Super_L nop
+    bindsym --no-warn Super_R nop
+    bindsym --no-warn --release Super_R nop
 
     # Start a terminal
-    # wk: Terminal
-    bindsym $mod+Return exec $wk hide; exec $term
+    bindsym $mod+Return exec $term
 
     # Kill focused window
-    # wk: Kill window
-    bindsym $mod+q exec $wk hide; kill
+    bindsym $mod+q kill
 
     # Start your launcher
-    # wk: Launcher
-    bindsym $mod+d exec $wk hide; exec $menu
+    bindsym $mod+d exec $menu
     # Fallback launcher (wofi) if fuzzel ever regresses/segfaults again
-    # wk: Wofi fallback
-    bindsym $mod+Shift+d exec $wk hide; exec 'wofi --show drun --prompt ">"'
+    bindsym $mod+Shift+d exec 'wofi --show drun --prompt ">"'
 
     # Start your browser
-    # wk: Browser
-    bindsym $mod+w exec $wk hide; exec floorp
+    bindsym $mod+w exec floorp
 
     # Drag floating windows by holding down $mod and left mouse button.
     # Resize them with right mouse button + $mod.
@@ -135,106 +125,70 @@ input type:touch {
     floating_modifier $mod normal
 
     # Reload the configuration file
-    # wk: Reload sway
-    bindsym $mod+shift+c exec $wk hide; reload
+    bindsym $mod+shift+c reload
 
     # Exit sway (logs you out of your Wayland session)
-    # wk: Exit sway
-    bindsym $mod+shift+e exec $wk hide; exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+    bindsym $mod+shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 #
 # Moving around:
 #
     # Move your focus around
-    # wk: Focus left
-    bindsym $mod+$left exec $wk hide; focus left
-    # wk: Focus down
-    bindsym $mod+$down exec $wk hide; focus down
-    # wk: Focus up
-    bindsym $mod+$up exec $wk hide; focus up
-    # wk: Focus right
-    bindsym $mod+$right exec $wk hide; focus right
+    bindsym $mod+$left focus left
+    bindsym $mod+$down focus down
+    bindsym $mod+$up focus up
+    bindsym $mod+$right focus right
 
 # Move the focused window with the same, but add Shift
-    # wk: Move left
-    bindsym $mod+shift+$left exec $wk hide; move left
-    # wk: Move down
-    bindsym $mod+shift+$down exec $wk hide; move down
-    # wk: Move up
-    bindsym $mod+shift+$up exec $wk hide; move up
-    # wk: Move right
-    bindsym $mod+shift+$right exec $wk hide; move right
+    bindsym $mod+shift+$left move left
+    bindsym $mod+shift+$down move down
+    bindsym $mod+shift+$up move up
+    bindsym $mod+shift+$right move right
 
 # no follow mouse cursor
 focus_follows_mouse no
 #mako dismiss notifications 
-# wk: Dismiss notification
-bindsym Control+space exec $wk hide; exec makoctl dismiss
-# wk: Dismiss all notifications
-bindsym Control+shift+space exec $wk hide; exec makoctl dismiss -a
+bindsym Control+space exec makoctl dismiss
+bindsym Control+shift+space exec makoctl dismiss -a
 
 
 # install grim and slurp
 # Take a screenshot with all output and save it into screenshots
-# wk: Full screenshot (save)
-bindsym $mod+Print exec $wk hide; exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
+bindsym $mod+Print exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
 # Take a Screenshot with the region select
-# wk: Region screenshot (save)
-bindsym $mod+shift+Print exec $wk hide; exec grim -g "$(slurp)" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
+bindsym $mod+shift+Print exec grim -g "$(slurp)" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"
 
 # install wl-clipboard
 # Fullscreen to Clipboard
-# wk: Full → clipboard
-bindsym $mod+Ctrl+Print exec $wk hide; exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"
+bindsym $mod+Ctrl+Print exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"
 
 # Selection to Clipboard
-# wk: Region → clipboard
-bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy && notify-send "Selection copied to clipboard"
+bindsym $mod+Ctrl+Shift+Print exec grim -g "$(slurp)" - | wl-copy && notify-send "Selection copied to clipboard"
 
 # Workspaces:
 #
 # Switch to workspace
-    # wk: Workspace 1
-    bindsym $mod+ampersand exec $wk hide; workspace 1
-    # wk: Workspace 2
-    bindsym $mod+eacute exec $wk hide; workspace 2
-    # wk: Workspace 3
-    bindsym $mod+quotedbl exec $wk hide; workspace 3
-    # wk: Workspace 4
-    bindsym $mod+apostrophe exec $wk hide; workspace 4
-    # wk: Workspace 5
-    bindsym $mod+parenleft exec $wk hide; workspace 5
-    # wk: Workspace 6
-    bindsym $mod+minus exec $wk hide; workspace 6
-    # wk: Workspace 7
-    bindsym $mod+egrave exec $wk hide; workspace 7
-    # wk: Workspace 8
-    bindsym $mod+underscore exec $wk hide; workspace 8
-    # wk: Workspace 9
-    bindsym $mod+ccedilla exec $wk hide; workspace 9
-    # wk: Workspace 10
-    bindsym $mod+agrave exec $wk hide; workspace 10
+    bindsym $mod+ampersand workspace 1
+    bindsym $mod+eacute workspace 2
+    bindsym $mod+quotedbl workspace 3
+    bindsym $mod+apostrophe workspace 4
+    bindsym $mod+parenleft workspace 5
+    bindsym $mod+minus workspace 6
+    bindsym $mod+egrave workspace 7
+    bindsym $mod+underscore workspace 8
+    bindsym $mod+ccedilla workspace 9
+    bindsym $mod+agrave workspace 10
 
     # Move focused container to workspace
-    # wk: Move container → 1
-    bindsym $mod+shift+ampersand exec $wk hide; move container to workspace number 1
-    # wk: Move container → 2
-    bindsym $mod+shift+eacute exec $wk hide; move container to workspace number 2
-    # wk: Move container → 3
-    bindsym $mod+shift+quotedbl exec $wk hide; move container to workspace number 3
-    # wk: Move container → 4
-    bindsym $mod+shift+apostrophe exec $wk hide; move container to workspace number 4
-    # wk: Move container → 5
-    bindsym $mod+shift+parenleft exec $wk hide; move container to workspace number 5
-    # wk: Move container → 6
-    bindsym $mod+shift+minus exec $wk hide; move container to workspace number 6
-    # wk: Move container → 7
-    bindsym $mod+shift+egrave exec $wk hide; move container to workspace number 7
-    # wk: Move container → 8
-    bindsym $mod+shift+underscore exec $wk hide; move container to workspace number 8
-    # wk: Move container → 9
-    bindsym $mod+shift+ccedilla exec $wk hide; move container to workspace number 9
-    # wk: Move container → 10
-    bindsym $mod+shift+agrave exec $wk hide; move container to workspace number 10
+    bindsym $mod+shift+ampersand move container to workspace number 1
+    bindsym $mod+shift+eacute move container to workspace number 2
+    bindsym $mod+shift+quotedbl move container to workspace number 3
+    bindsym $mod+shift+apostrophe move container to workspace number 4
+    bindsym $mod+shift+parenleft move container to workspace number 5
+    bindsym $mod+shift+minus move container to workspace number 6
+    bindsym $mod+shift+egrave move container to workspace number 7
+    bindsym $mod+shift+underscore move container to workspace number 8
+    bindsym $mod+shift+ccedilla move container to workspace number 9
+    bindsym $mod+shift+agrave move container to workspace number 10
     # Note: workspaces can have any name you want, not just numbers.
     # We just use 1-10 as the default.
 
@@ -246,10 +200,8 @@ bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy
     # You can "split" the current object of your focus with
     # $mod+b or $mod+v, for horizontal and vertical splits
     # respectively.
-    # wk: Split horizontal
-    bindsym $mod+b exec $wk hide; splith
-    # wk: Split vertical
-    bindsym $mod+v exec $wk hide; splitv
+    bindsym $mod+b splith
+    bindsym $mod+v splitv
 
     # Switch the current container between different layout styles
     #bindsym $mod+s layout stacking
@@ -257,15 +209,13 @@ bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy
     #bindsym $mod+shift+t layout toggle split
 
     # Make the current focus fullscreen
-    # wk: Fullscreen
-    bindsym $mod+f exec $wk hide; fullscreen
+    bindsym $mod+f fullscreen
 
     # Toggle the current focus between tiling and floating mode
    # bindsym $mod+shift+f floating toggle
 
     # Swap focus between the tiling area and the floating area
-    # wk: Focus tiling/floating
-    bindsym $mod+control+f exec $wk hide; focus mode_toggle
+    bindsym $mod+control+f focus mode_toggle
 
     # Move focus to the parent container
     #bindsym $mod+p focus parent
@@ -285,262 +235,20 @@ bindsym $mod+Ctrl+Shift+Print exec $wk hide; exec grim -g "$(slurp)" - | wl-copy
 # Resizing containers:
 #
 mode "resize" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # vim-style h/j/k/l resize, repeatable until Escape/Return
-    # wk: Shrink width
+    # left will shrink the containers width
+    # right will grow the containers width
+    # up will shrink the containers height
+    # down will grow the containers height
     bindsym $left resize shrink width 10px
-    # wk: Grow height
     bindsym $down resize grow height 10px
-    # wk: Shrink height
     bindsym $up resize shrink height 10px
-    # wk: Grow width
     bindsym $right resize grow width 10px
-
+    
     # Return to default mode
-    bindsym Return mode "default"; exec $wk hide
-    bindsym Escape mode "default"; exec $wk hide
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
 }
-# wk: Resize
-bindsym $mod+r mode "resize"; exec $wk show resize
-# wk: Leader menu
-bindsym $mod+space mode "leader"; exec $wk show leader
-
-# which-key leader map: every leaf runs through `run`, which hides the popup,
-# returns to the default mode and then executes the sway command.
-mode "leader" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Focus left
-    bindsym h exec $wk run 'focus left'
-    # wk: Focus down
-    bindsym j exec $wk run 'focus down'
-    # wk: Focus up
-    bindsym k exec $wk run 'focus up'
-    # wk: Focus right
-    bindsym l exec $wk run 'focus right'
-
-    # wk: Terminal
-    bindsym t exec $wk run 'exec ghostty'
-    # wk: Launcher
-    bindsym d exec $wk run 'exec fuzzel'
-    # wk: Browser
-    bindsym b exec $wk run 'exec floorp'
-    # wk: CopyQ
-    bindsym c exec $wk run 'exec copyq show'
-    # wk: Kill window
-    bindsym q exec $wk run 'kill'
-
-    # wk: Resize
-    bindsym r mode "resize"; exec $wk show resize
-    # wk: Apps
-    bindsym a mode "apps"; exec $wk show apps
-    # wk: System
-    bindsym s mode "system"; exec $wk show system
-    # wk: Screens
-    bindsym p mode "screens"; exec $wk show screens
-    # wk: Move window
-    bindsym m mode "move"; exec $wk show move
-    # wk: Layout
-    bindsym g mode "layout"; exec $wk show layout
-    # wk: Workspaces
-    bindsym w mode "workspaces"; exec $wk show workspaces
-    # wk: Media
-    bindsym v mode "media"; exec $wk show media
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "apps" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Terminal
-    bindsym t exec $wk run 'exec ghostty'
-    # wk: Browser
-    bindsym b exec $wk run 'exec floorp'
-    # wk: Launcher
-    bindsym d exec $wk run 'exec fuzzel'
-    # wk: Wofi fallback
-    bindsym o exec $wk run 'exec wofi --show drun'
-    # wk: CopyQ
-    bindsym c exec $wk run 'exec copyq show'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "screens" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Full screenshot (save)
-    bindsym f exec $wk run 'exec grim ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"'
-    # wk: Region screenshot (save)
-    bindsym r exec $wk run 'exec geom=$(slurp) && grim -g "$geom" ~/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).jpg && notify-send "Screenshot Taken"'
-    # wk: Full → clipboard
-    bindsym c exec $wk run 'exec grim - | wl-copy && notify-send "Screenshot copied to clipboard"'
-    # wk: Region → clipboard
-    bindsym Shift+c exec $wk run 'exec geom=$(slurp) && grim -g "$geom" - | wl-copy && notify-send "Selection copied to clipboard"'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "system" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Reload sway
-    bindsym r exec $wk run 'reload'
-    # wk: Lock screen
-    bindsym l exec $wk run 'exec swaylock --clock --indicator'
-    # wk: Exit sway
-    bindsym x exec $wk run 'exec swaymsg exit'
-    # wk: Keyboard cleaning (60s)
-    bindsym k exec $wk run 'exec ~/.local/bin/kbd-clean 60'
-    # wk: Keyboard + pointer cleaning
-    bindsym Shift+k exec $wk run 'exec ~/.local/bin/kbd-clean 90 --pointer'
-    # wk: Dismiss notification
-    bindsym n exec $wk run 'exec makoctl dismiss'
-    # wk: Dismiss all notifications
-    bindsym Shift+n exec $wk run 'exec makoctl dismiss -a'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "move" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Move left
-    bindsym h exec $wk run 'move left'
-    # wk: Move down
-    bindsym j exec $wk run 'move down'
-    # wk: Move up
-    bindsym k exec $wk run 'move up'
-    # wk: Move right
-    bindsym l exec $wk run 'move right'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "layout" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Split horizontal
-    bindsym b exec $wk run 'splith'
-    # wk: Split vertical
-    bindsym v exec $wk run 'splitv'
-    # wk: Fullscreen
-    bindsym f exec $wk run 'fullscreen'
-    # wk: Focus tiling/floating
-    bindsym t exec $wk run 'focus mode_toggle'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "workspaces" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Workspace 1
-    bindsym ampersand exec $wk run 'workspace 1'
-    # wk: Workspace 2
-    bindsym eacute exec $wk run 'workspace 2'
-    # wk: Workspace 3
-    bindsym quotedbl exec $wk run 'workspace 3'
-    # wk: Workspace 4
-    bindsym apostrophe exec $wk run 'workspace 4'
-    # wk: Workspace 5
-    bindsym parenleft exec $wk run 'workspace 5'
-    # wk: Workspace 6
-    bindsym minus exec $wk run 'workspace 6'
-    # wk: Workspace 7
-    bindsym egrave exec $wk run 'workspace 7'
-    # wk: Workspace 8
-    bindsym underscore exec $wk run 'workspace 8'
-    # wk: Workspace 9
-    bindsym ccedilla exec $wk run 'workspace 9'
-    # wk: Workspace 10
-    bindsym agrave exec $wk run 'workspace 10'
-    # wk: Move container → 1
-    bindsym Shift+ampersand exec $wk run 'move container to workspace number 1'
-    # wk: Move container → 2
-    bindsym Shift+eacute exec $wk run 'move container to workspace number 2'
-    # wk: Move container → 3
-    bindsym Shift+quotedbl exec $wk run 'move container to workspace number 3'
-    # wk: Move container → 4
-    bindsym Shift+apostrophe exec $wk run 'move container to workspace number 4'
-    # wk: Move container → 5
-    bindsym Shift+parenleft exec $wk run 'move container to workspace number 5'
-    # wk: Move container → 6
-    bindsym Shift+minus exec $wk run 'move container to workspace number 6'
-    # wk: Move container → 7
-    bindsym Shift+egrave exec $wk run 'move container to workspace number 7'
-    # wk: Move container → 8
-    bindsym Shift+underscore exec $wk run 'move container to workspace number 8'
-    # wk: Move container → 9
-    bindsym Shift+ccedilla exec $wk run 'move container to workspace number 9'
-    # wk: Move container → 10
-    bindsym Shift+agrave exec $wk run 'move container to workspace number 10'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
-
-mode "media" {
-    # Super from inside any mode returns to the default chord map so the old
-    # bindings work again; releasing Super hides the overlay.
-    bindsym --no-repeat --no-warn Super_L mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_L exec $wk release
-    bindsym --no-repeat --no-warn Super_R mode "default"; exec $wk show default
-    bindsym --no-warn --release Super_R exec $wk release
-    # wk: Volume down
-    bindsym h exec $wk run 'exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-'
-    # wk: Volume up
-    bindsym l exec $wk run 'exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+'
-    # wk: Mute
-    bindsym m exec $wk run 'exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle'
-    # wk: Brightness down
-    bindsym j exec $wk run 'exec brightnessctl set 5%-'
-    # wk: Brightness up
-    bindsym k exec $wk run 'exec brightnessctl set +5%'
-
-    bindsym Escape mode "default"; exec $wk hide
-    bindsym Return mode "default"; exec $wk hide
-}
+bindsym $mod+r mode "resize"
 
 # execute apps on startup
 # install wlsunset
@@ -571,26 +279,20 @@ exec_always gsettings set $gnome-schema font-name 'Ubuntu 11'
 
 # Keybinding to open copyq
 exec_always copyq &
-# wk: CopyQ
-bindsym $mod+c exec $wk hide; exec copyq show
+bindsym $mod+c exec copyq show
 
 # make copyq a floating window
 for_window [app_id="com.github.hluk.copyq"] floating enable, resize set 1200 800,  move absolute position centered 
 
 
 # Volume controls with wpctl (wireplumber)
-# wk: Volume up
-bindsym XF86AudioRaiseVolume exec $wk hide; exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
-# wk: Volume down
-bindsym XF86AudioLowerVolume exec $wk hide; exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
-# wk: Mute
-bindsym XF86AudioMute exec $wk hide; exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
 # Sreen brightness controls with Brightnessctl
-# wk: Brightness up
-bindsym XF86MonBrightnessUp exec $wk hide; exec brightnessctl set +5%
-# wk: Brightness down
-bindsym XF86MonBrightnessDown exec $wk hide; exec brightnessctl set 5%-
+bindsym XF86MonBrightnessUp exec brightnessctl set +5%
+bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
 
 
 # Cursor theme (Wayland)
