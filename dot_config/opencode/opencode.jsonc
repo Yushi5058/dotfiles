@@ -11,7 +11,8 @@
   // Discord Rich Presence, V2-compatible fork: github.com/Yushi5058/opencode-discord-presence
   "plugins": [
     "@yushi_61/opencode-discord-presence",
-    "@slkiser/opencode-quota@6.3.0"
+    "@slkiser/opencode-quota@6.3.0",
+    "@vymalo/opencode-browser@0.20.3"
   ],
 
   // OpenRouter attribution (used for app leaderboards) and per-provider routing.
