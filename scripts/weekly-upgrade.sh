@@ -8,14 +8,27 @@ set -uo pipefail
 AUR_USER="${AUR_USER:?AUR_USER not set (see weekly-upgrade.service drop-in)}"
 PARU_BIN="${PARU_BIN:-/usr/sbin/paru}"
 AUR_SUDO="${AUR_SUDO:-/usr/local/bin/pacman-aur-install}"
+DB_LOCK="${PACMAN_DB_LOCK:-/var/lib/pacman/db.lck}"
 
 log() { printf 'weekly-upgrade: %s\n' "$*"; }
 rc=0
 
 # pacman aborts on a held db lock; wait for a manual paru/pacman run to finish.
+# A killed upgrade (e.g. forced shutdown mid-hook) leaves a stale lock: once no
+# pacman process exists and the lock is older than a minute, remove it so the
+# next run does not sit 15 minutes and fail. (Age guard avoids racing a pacman
+# that has created the lock but whose process has not shown up in pgrep yet.)
 wait_for_pacman() {
-    local waited=0
-    while [[ -e /var/lib/pacman/db.lck ]]; do
+    local waited=0 age
+    while [[ -e "$DB_LOCK" ]]; do
+        if ! pgrep -x pacman >/dev/null 2>&1; then
+            age=$(( $(date +%s) - $(stat -c %Y "$DB_LOCK" 2>/dev/null || echo 0) ))
+            if (( age > 60 )); then
+                log "removing stale pacman lock (age ${age}s, no pacman process)"
+                rm -f -- "$DB_LOCK"
+                break
+            fi
+        fi
         if (( waited == 0 )); then
             log "pacman database is locked, waiting..."
         fi
