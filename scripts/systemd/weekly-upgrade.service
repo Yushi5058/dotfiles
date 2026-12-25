@@ -6,7 +6,12 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/weekly-upgrade
+# Block reboot/poweroff while pacman is mid-transaction: a reboot kills the
+# script during post-transaction hooks, leaving /var/lib/pacman/db.lck behind
+# and skipping the AUR half (seen 2026-12-25). Suspend stays allowed.
+ExecStart=/usr/bin/systemd-inhibit --what=shutdown --mode=block \
+    --who=weekly-upgrade --why="Weekly package upgrade in progress" \
+    /usr/local/bin/weekly-upgrade
 # Keep the machine responsive while AUR packages compile.
 Nice=10
 IOSchedulingClass=idle

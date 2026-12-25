@@ -30,6 +30,16 @@ the login user — makepkg refuses root). Design points:
 - **`pacman-aur-install`**: sudoers-allowlisted root helper paru escalates
   through; only accepts `pacman -U` of locally built archives plus paru's
   keepalive probes (no-arg and `-v`).
+- **Shutdown guard**: the service runs under
+  `systemd-inhibit --what=shutdown --mode=block`, so a reboot/poweroff during
+  an upgrade is refused instead of killing pacman mid-hook (2026-12-25: a
+  reboot killed post-transaction hook 23/28, left a stale `db.lck`, and
+  skipped the AUR half). Suspend is still allowed.
+- **Stale lock recovery**: if `db.lck` exists with no `pacman` process and is
+  older than 60 s, the script removes it and continues; otherwise it waits up
+  to 15 min for an active transaction. Manual recovery after an interrupted
+  upgrade: `sudo rm /var/lib/pacman/db.lck` only when no pacman is running,
+  then `paru -Syu`.
 
 ```bash
 journalctl -u weekly-upgrade.service          # last run
