@@ -12,7 +12,8 @@ browser automation bridge, and global agent behavior.
 | `dot_config/opencode/private_cli.json` | `~/.config/opencode/cli.json` (0600) | CLI theme/diff/session/animations |
 | `dot_config/opencode/AGENTS.md` | `~/.config/opencode/AGENTS.md` | Global behavior: caveman mode active by default (full), branch/PR workflow |
 | `dot_config/opencode/private_plugins/caveman/` | `~/.config/opencode/plugins/caveman/` | Local caveman plugin |
-| `dot_config/opencode/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | Custom skills: `chezmoi-workflow`, `dual-host-pr`, `nvim-config`, `secrets-hygiene`, `verify-claims` |
+| `dot_config/opencode/skills/<name>/SKILL.md` | `~/.config/opencode/skills/<name>/SKILL.md` | All managed skills (workflow + vendored + fetched, see Skills) |
+| `dot_agents/skills/symlink_<name>` | `~/.agents/skills/<name>` | Symlinks for locally-sourced skills (`impeccable`, `discord-bot-architect`, `find-skills`) so legacy `.agents` paths still resolve |
 
 Ignored / never committed (see `.chezmoiignore`): `opencode.json` (legacy),
 `service.json`, `node_modules`, `package-lock.json`, `*.backup-*`. OpenCode's
@@ -29,6 +30,7 @@ into `~/.cache/opencode/npm/`:
 | `@yushi_61/opencode-discord-presence` | npm latest | Discord Rich Presence, V2-compatible fork; source at `github.com/Yushi5058/opencode-discord-presence` (GitHub owner `Yushi5058`, npm scope `@yushi_61`) |
 | `@slkiser/opencode-quota` | `6.3.0` pinned | Quota/usage display |
 | `@vymalo/opencode-browser` | `0.20.3` pinned | Browser automation tools + localhost WebSocket bridge |
+| `@wakatime/opencode-wakatime` | `1.0.0` pinned | WakaTime coding-activity tracking |
 
 Restart OpenCode after editing the plugin list (plugins are loaded at startup;
 live log shows `loading plugin id=@vymalo/opencode-browser@0.20.3`).
@@ -92,11 +94,11 @@ Global privacy is configured on openrouter.ai (`settings/privacy`); per-request
 overrides go under `"body"`.
 
 Opt-in cheap endpoint routing is defined as a model variant on
-`deepseek/deepseek-v4.1-flash-1017`:
+`deepseek/deepseek-v4.1-flash-1214`:
 
 ```jsonc
 "models": {
-  "deepseek/deepseek-v4.1-flash-1017": {
+  "deepseek/deepseek-v4.1-flash-1214": {
     "variants": [
       { "id": "cheap", "body": { "provider": { "sort": "price", "allow_fallbacks": true } } }
     ]
@@ -111,9 +113,28 @@ hurt tool calling); pick it per session with the `:cheap` variant.
 
 Agent colors use the Nord palette (`build` `#bf616a`, `plan` `#ebcb8b`,
 `general` `#88c0d0`, `explore` `#8fbcbb`). Global instructions live in
-`AGENTS.md` (caveman mode + PR workflow); repo skills in
-`dot_config/opencode/skills/` are validated by `tests/unit/skills.sh` (see
-[Testing](testing.md)).
+`AGENTS.md` (caveman mode + PR workflow).
+
+All skills are vendored under `dot_config/opencode/skills/` and deployed to
+`~/.config/opencode/skills/`; `tests/unit/skills.sh` validates frontmatter
+(name = directory, description with a `Use when` trigger, ≥2 `##` sections, no
+credential-shaped strings).
+
+| Skill | Source | Purpose |
+|---|---|---|
+| `chezmoi-workflow`, `dual-host-pr`, `nvim-config`, `secrets-hygiene`, `verify-claims` | repo custom | Dotfiles/PR/Neovim/security/verification workflows |
+| `impeccable` | local `.agents` (v4.13.16; symlinked) | Frontend design, audit, polish, motion, UX copy |
+| `discord-bot-architect` | local `.agents` (Apache-2.0; symlinked) | Discord.js / Pycord production bots |
+| `find-skills` | local `.agents` (symlinked) | Discover/install skills from skills.sh |
+| `csharp-expert` | `dotnet/skills` (skills.sh) | C#/.NET routing and specialists |
+| `vercel-react-native-skills` | `vercel-labs/agent-skills` (skills.sh) | React Native / Expo performance and patterns |
+| `security-audit` | `cloudflare/security-audit-skill` (skills.sh) | Security reviews, diff/unit audits, pen-test workflow |
+| `python-testing-patterns` | `wshobson/agents` (skills.sh) | pytest fixtures, mocking, TDD patterns |
+
+Locally-sourced skills keep `~/.agents/skills/<name>` working via relative
+symlinks managed in `dot_agents/skills/symlink_*`; `impeccable`'s script
+fallback path therefore still resolves. Fetched skills are copied into the
+repo (no `.agents` copy).
 
 ## Quick audit commands
 
