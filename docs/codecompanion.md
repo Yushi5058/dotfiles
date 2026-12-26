@@ -162,9 +162,10 @@ web chat normally for a while, and restart it later.
 
 ## OpenCode adapter (code writing)
 
-The same plugin also drives [OpenCode](https://opencode.ai) — the free-tier CLI
-agent — over the Agent Client Protocol. CodeCompanion ships a built-in ACP
-adapter that spawns `opencode acp`; no extra plugin needed.
+The same plugin also drives [OpenCode](https://opencode.ai) — the CLI agent
+configured in [opencode.md](opencode.md) — over the Agent Client Protocol.
+CodeCompanion ships a built-in ACP adapter that spawns `opencode acp`; no extra
+plugin needed.
 
 | Keys | Mode | Action |
 |---|---|---|
@@ -178,7 +179,7 @@ is picked by name — `:CodeCompanionChat adapter=opencode`. Everything else
 
 | Task | Tool | Why |
 |---|---|---|
-| Writing / refactoring code | OpenCode (`<leader>ao`) | Free tier, agentic edits, tool use |
+| Writing / refactoring code | OpenCode (`<leader>ao`) | Agentic edits, tool use, browser bridge |
 | Chat, questions, copy-paste | Gemini web (`<leader>ac`) | Neon tier, fast answers |
 | **Review before push** | Gemini Neon via `git review` | Second pair of eyes on OpenCode's output |
 
