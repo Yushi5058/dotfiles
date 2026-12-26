@@ -8,14 +8,28 @@ alias dots="chezmoi update"
 alias home="cd ~"
 alias c="clear"
 
+# --- Podman containers (rootless) ---
+# Containers live in ~/.local/share/containers/storage; `podman ps` shows only
+# running containers — use `podman ps -a` to see exited ones after a reboot.
+
 # --- Oracle 21c Podman Config ---
 # Image: localhost/oracle/database:21.3.0-ee (Oracle Database 21.3.0 Enterprise Edition)
 # Data volume: oracle21c_data. ORACLE_SID is required for local SYSDBA/bequeath connections.
 ORACLE_IMAGE=localhost/oracle/database:21.3.0-ee
-# Container is not defined yet (only image + volume exist): create it once here.
+ORACLE_CONTAINER=oracle21c
 oracle-init() {
-    read -s "?Enter Oracle SYS password: " ora_pass || return 1
-    podman run -d --name oracle21c --hostname oracle21c \
+    if podman container exists "$ORACLE_CONTAINER"; then
+        echo "$ORACLE_CONTAINER container already exists; use oracle-start" >&2
+        return 0
+    fi
+    local ora_pass
+    if [[ -r ~/.config/oracle/oracle_pwd ]]; then
+        ora_pass="$(cat ~/.config/oracle/oracle_pwd)"
+    else
+        read -s "?Enter Oracle SYS password: " ora_pass || return 1
+    fi
+    [[ -n "$ora_pass" ]] || return 1
+    podman run -d --name "$ORACLE_CONTAINER" --hostname "$ORACLE_CONTAINER" \
         -p 1521:1521 -p 5500:5500 \
         -e ORACLE_PWD="$ora_pass" \
         --shm-size=2g \
@@ -23,37 +37,50 @@ oracle-init() {
         --restart unless-stopped \
         "$ORACLE_IMAGE"
 }
-alias oracle-sql='podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB sqlplus "$@"'
-alias oracle-rman='podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB rman "$@"'
-alias oracle-sys='rlwrap podman exec -i -e TERM=xterm oracle21c env ORACLE_SID=ORCLCDB sqlplus / as sysdba'
-alias oracle-start='podman start oracle21c'
-alias oracle-stop='podman stop oracle21c'
-alias oracle-logs='podman logs -f oracle21c'
-alias oracle-alert='podman exec oracle21c tail -f /opt/oracle/diag/rdbms/orclcdb/ORCLCDB/trace/alert_ORCLCDB.log'
+oracle-start() {
+    if podman container exists "$ORACLE_CONTAINER"; then
+        podman start "$ORACLE_CONTAINER"
+    else
+        echo "$ORACLE_CONTAINER container absent — creating from the existing image + volume (first start initializes the DB)" >&2
+        oracle-init
+    fi
+}
+alias oracle-sql='podman exec -i -e TERM=xterm "$ORACLE_CONTAINER" env ORACLE_SID=ORCLCDB sqlplus "$@"'
+alias oracle-rman='podman exec -i -e TERM=xterm "$ORACLE_CONTAINER" env ORACLE_SID=ORCLCDB rman "$@"'
+alias oracle-sys='rlwrap podman exec -i -e TERM=xterm "$ORACLE_CONTAINER" env ORACLE_SID=ORCLCDB sqlplus / as sysdba'
+alias oracle-stop='podman stop "$ORACLE_CONTAINER"'
+alias oracle-logs='podman logs -f "$ORACLE_CONTAINER"'
+alias oracle-alert='podman exec "$ORACLE_CONTAINER" tail -f /opt/oracle/diag/rdbms/orclcdb/ORCLCDB/trace/alert_ORCLCDB.log'
 oracle-status() {
-    podman ps --filter name=oracle21c --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
-    podman exec oracle21c lsnrctl status 2>/dev/null || true
+    podman ps --filter "name=$ORACLE_CONTAINER" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+    podman exec "$ORACLE_CONTAINER" lsnrctl status 2>/dev/null || true
 }
 
 # Discord (XWayland: avoids Wayland renderer reloads)
 alias discord='command discord --ozone-platform=x11'
 
-# MSSQL (project: asclepius). Local image is 2025-latest, data volume asclepius-mssql-data.
-MSSQL_CONTAINER=mssql-asclepius
+# MSSQL (project: asclepius). Container/volume names match docs/DATABASE.md
+# (asclepius-mssql-2025-express, host port 14334).
+MSSQL_CONTAINER=asclepius-mssql-2025-express
+MSSQL_VOLUME=asclepius-mssql-2025-express-data
 MSSQL_IMAGE=mcr.microsoft.com/mssql/server:2025-latest
-alias mssql-start='podman start mssql-asclepius'
-alias mssql-stop='podman stop mssql-asclepius'
-mssql-sql() {
-    if ! podman ps -a --format '{{.Names}}' | grep -qx "$MSSQL_CONTAINER"; then
-        read -s "?Enter SA password: " sa_pass || return 1
-        podman run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=$sa_pass" \
-           -e "MSSQL_PID=Developer" \
-           -p 1433:1433 --name "$MSSQL_CONTAINER" --hostname "$MSSQL_CONTAINER" \
-           -v asclepius-mssql-data:/var/opt/mssql \
-           --restart unless-stopped \
-           -d "$MSSQL_IMAGE"
+mssql-start() {
+    if podman container exists "$MSSQL_CONTAINER"; then
+        podman start "$MSSQL_CONTAINER"
+        return
     fi
-    podman start "$MSSQL_CONTAINER"
+    local sa_pass
+    read -s "?Enter SA password: " sa_pass || return 1
+    [[ -n "$sa_pass" ]] || return 1
+    podman run -d \
+        -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=$sa_pass" -e "MSSQL_PID=Express" \
+        -p 14334:1433 --name "$MSSQL_CONTAINER" --hostname "$MSSQL_CONTAINER" \
+        -v "$MSSQL_VOLUME:/var/opt/mssql" \
+        --restart unless-stopped "$MSSQL_IMAGE"
+}
+alias mssql-stop='podman stop "$MSSQL_CONTAINER"'
+mssql-sql() {
+    mssql-start
 }
 
 # Ollama (native systemd service, CPU-only host). Models sized for 16 GB RAM.
