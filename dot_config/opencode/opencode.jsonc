@@ -1,51 +1,59 @@
 {
-  "$schema": "https://opencode.ai/config.json",
-
-  // Nord palette
-  // base: #2e3440  surface: #3b4252  overlay: #434c5e
-  // muted: #4c566a  text: #d8dee9
-  // love: #bf616a  gold: #ebcb8b  rose: #d08770
-  // pine: #8fbcbb  foam: #88c0d0  iris: #b48ead
-
-  // OpenCode V2 plugins (npm packages are fetched by opencode on demand)
-  // Discord Rich Presence, V2-compatible fork: github.com/Yushi5058/opencode-discord-presence
-  "plugins": [
-    "@yushi_61/opencode-discord-presence",
-    "@slkiser/opencode-quota@6.3.0",
-    "@vymalo/opencode-browser@0.20.3"
-  ],
-
-  // OpenRouter attribution (used for app leaderboards) and per-provider routing.
-  // Global privacy lives in openrouter.ai/settings/privacy; request-level
-  // overrides (allow_fallbacks, sort, data_collection) go under "body".
-  "providers": {
-    "openrouter": {
-      "headers": {
-        "HTTP-Referer": "https://github.com/Yushi5058/dotfiles",
-        "X-Title": "opencode"
-      },
-      "models": {
-        // Opt-in cheapest-endpoint routing. Default routing stays untouched,
-        // since the cheapest hosts serve fp4/mxfp4 quants that hurt agent
-        // tool-calling. Pick it per session with this model's ":cheap" variant.
-        "deepseek/deepseek-v4.1-flash-1017": {
-          "variants": [
-            {
-              "id": "cheap",
-              "body": {
-                "provider": { "sort": "price", "allow_fallbacks": true }
-              }
+    "$schema": "https://opencode.ai/config.json",
+    // Nord palette
+    // base: #2e3440  surface: #3b4252  overlay: #434c5e
+    // muted: #4c566a  text: #d8dee9
+    // love: #bf616a  gold: #ebcb8b  rose: #d08770
+    // pine: #8fbcbb  foam: #88c0d0  iris: #b48ead
+    // OpenCode V2 plugins (npm packages are fetched by opencode on demand)
+    // Discord Rich Presence, V2-compatible fork: github.com/Yushi5058/opencode-discord-presence
+    "plugins": [
+        "@yushi_61/opencode-discord-presence",
+        "@slkiser/opencode-quota@6.3.0",
+        "@vymalo/opencode-browser@0.20.3",
+        "@wakatime/opencode-wakatime@1.0.0"
+    ],
+    // OpenRouter attribution (used for app leaderboards) and per-provider routing.
+    // Global privacy lives in openrouter.ai/settings/privacy; request-level
+    // overrides (allow_fallbacks, sort, data_collection) go under "body".
+    "providers": {
+        "openrouter": {
+            "headers": {
+                "HTTP-Referer": "https://github.com/Yushi5058/dotfiles",
+                "X-Title": "opencode"
+            },
+            "models": {
+                // Opt-in cheapest-endpoint routing. Default routing stays untouched,
+                // since the cheapest hosts serve fp4/mxfp4 quants that hurt agent
+                // tool-calling. Pick it per session with this model's ":cheap" variant.
+                "deepseek/deepseek-v4.1-flash-1214": {
+                    "variants": [
+                        {
+                            "id": "cheap",
+                            "body": {
+                                "provider": {
+                                    "sort": "price",
+                                    "allow_fallbacks": true
+                                }
+                            }
+                        }
+                    ]
+                }
             }
-          ]
         }
-      }
+    },
+    "agent": {
+        "build": {
+            "color": "#bf616a"
+        },
+        "plan": {
+            "color": "#ebcb8b"
+        },
+        "general": {
+            "color": "#88c0d0"
+        },
+        "explore": {
+            "color": "#8fbcbb"
+        }
     }
-  },
-
-  "agent": {
-    "build":  { "color": "#bf616a" },
-    "plan":   { "color": "#ebcb8b" },
-    "general": { "color": "#88c0d0" },
-    "explore": { "color": "#8fbcbb" }
-  }
 }
