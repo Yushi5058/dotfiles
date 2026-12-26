@@ -7,7 +7,8 @@ Personal dotfiles managed with **[chezmoi](https://www.chezmoi.io/)**.
 - **Bar**: eww (Nord palette, seconds in clock)
 - **Launcher**: fuzzel (`$mod+d`, fzf matching) · wofi fallback (`$mod+Shift+d`)
 - **Font**: Ubuntu (UI) / Maple Mono (terminal) · **Cursor**: Nordzy · **Theme**: Nord
-- **Browser**: Floorp · **DNS**: NextDNS (systemd-resolved DoT)
+- **Browser**: Floorp (+ OpenCode Browser extension) · **DNS**: NextDNS (systemd-resolved DoT)
+- **AI**: OpenCode (Discord presence, quota, browser bridge) · CodeCompanion
 
 ## Quick Start
 
@@ -51,12 +52,12 @@ Shorthands (global gitconfig): `cb:repo` → codeberg, `gh:repo` → github.
 |----------|----------|
 | WM | sway, eww, mako, swaylock, fuzzel (launcher) + wofi (fallback) |
 | System | ly, earlyoom, zram-generator, pipewire, tlp, ufw, bluez/blueman |
-| Dev | git, go, rust, zig, python, nodejs, lazygit, neovim (Antigravity IDE fallback), dbeaver |
+| Dev | git, go, rust, zig, python, nodejs, lazygit, neovim, opencode, dbeaver |
 | Shell | zsh + starship + zinit |
 | Terminal | ghostty, bat, btop, ripgrep, yazi, zathura |
-| Browser | floorp-bin |
+| Browser | floorp-bin + OpenCode Browser extension |
 | Virt | qemu-full + virt-manager + libvirt + swtpm (KVM) — `kali-vbox` (DFIR) + `win11` (malware lab); VMware Workstation (coursework) |
-| Other AUR | rustdesk, gearlever |
+| Other AUR | rustdesk-bin, vmware-workstation, waydroid-image-gapps, eww-git, magnitude-desktop, … (full list in `aur.txt`) |
 
 Full lists: `dot_config/packages/base.txt` (pacman) and `aur.txt` (AUR). DNS = NextDNS via systemd-resolved DoT (no extra package, see [Network docs](docs/network.md)).
 
@@ -75,9 +76,11 @@ Templated files (`machine data: email, gpg key, displays`): `dot_gitconfig.tmpl`
 ## Documentation
 
 - [Fresh install](docs/fresh-install.md) — partitions, migration, bootstrap, checklist
-- [Floorp](docs/floorp.md) — prefs (profile `user.js`), extensions
+- [Floorp](docs/floorp.md) — prefs (profile `user.js`), extensions (incl. OpenCode Browser)
+- [OpenCode](docs/opencode.md) — plugins (Discord presence, quota, browser bridge), Floorp extension, OpenRouter routing, skills
 - [Network](docs/network.md) — NextDNS DoT + NetworkManager/iwd backend for impala
 - [CodeCompanion](docs/codecompanion.md) — Gemini web proxy adapter, models, keymaps
 - [Gemini proxy](docs/gemini-proxy.md) — auto-auth from Floorp, systemd service, models
 - [Maintenance](docs/maintenance.md) — weekly upgrade + missed-run reminder, pacman cache cleanup, bluetooth/wifi policy
 - [Tests and CI](docs/testing.md) — `./tests/run.sh`, what each check proves, self-hosted Forgejo runner + GitHub mirror workflows
+- [Sway keybinds](dot_config/sway/cheatsheet.md) — all keybindings grouped by function
