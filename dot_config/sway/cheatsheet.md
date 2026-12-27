@@ -19,6 +19,16 @@ The live source of truth is `~/.config/sway/config`.
 | `Super+Shift+F12` | Keyboard cleaning (60 s) |
 | `Super+Ctrl+F12` | Keyboard + pointer cleaning (90 s) |
 
+## Dictation (Hex)
+
+Hex must be running. All processing stays local.
+
+| Key | Action |
+|---|---|
+| `Super+space` | Start/stop dictation (`hex dictation toggle`) |
+| `Super+Escape` | Cancel active dictation (`hex dictation cancel`) |
+| `Super+Shift+v` | Paste last dictation (`hex paste-last`) |
+
 ## Focus & movement
 
 | Key | Action |

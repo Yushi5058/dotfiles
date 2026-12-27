@@ -117,6 +117,11 @@ input type:touch {
     # Start your browser
     bindsym $mod+w exec floorp
 
+    # Hex local dictation (CLI talks to the running Hex service)
+    bindsym $mod+space exec hex dictation toggle
+    bindsym $mod+Escape exec hex dictation cancel
+    bindsym $mod+Shift+v exec hex paste-last
+
     # Drag floating windows by holding down $mod and left mouse button.
     # Resize them with right mouse button + $mod.
     # Despite the name, also works for non-floating windows.

@@ -1,6 +1,6 @@
 ---
 name: nvim-config
-description: Change Neovim configuration (lazy.nvim specs, LSP servers, plugin options) and prove the change works — syntax/stylua checks, headless verification that the client actually attaches, and the disk side effects of mason/arborist. Use when adding or removing a plugin, swapping a language server, or editing lua under dot_config/nvim.
+description: Change Neovim configuration (lazy.nvim specs, LSP servers, plugin options) and prove the change works — syntax/stylua checks, headless verification that the client actually attaches, and the disk side effects of system packages/arborist. Use when adding or removing a plugin, swapping a language server, or editing lua under dot_config/nvim.
 ---
 
 # Neovim config changes
@@ -11,10 +11,14 @@ description: Change Neovim configuration (lazy.nvim specs, LSP servers, plugin o
   `core.options`, `core.autocmds`.
 - One file per plugin in `lua/core/plugins/*.lua`, returning a lazy spec.
 - `ftplugin/`, `ftdetect/`, `after/` for filetype-specific behaviour.
-- Language servers are declared in `lua/core/plugins/lsp.lua`: a `mason.nvim`
-  `config` with an `ensure` list, then `vim.lsp.config(...)` per server and a
-  final `vim.lsp.enable({...})`. **All three must agree** — a server left in
-  the ensure list but not enabled still installs (and eats disk).
+- External tools are mapped to system packages in `lua/core/system_tools.lua`
+  (`M.tools`, pacman/paru/npm). `lua/core/plugins/lsp.lua` calls
+  `require("core.system_tools").ensure({...})`, then `vim.lsp.config(...)` per
+  server and a final `vim.lsp.enable({...})`. **All three must agree** — a
+  tool left in the ensure list but not enabled still installs (and eats
+  space). Missing tools auto-install via a floating terminal when needed;
+  `:SystemToolsCheck` and `:SystemToolsSync` inspect/install manually. There is
+  no Mason directory.
 - Config lives in the chezmoi repo (`dot_config/nvim/…`); edit there and
   apply. `lazy-lock.json` / state files are not tracked.
 
@@ -51,19 +55,22 @@ round-trip (`textDocument/hover`), because "attached" does not mean "works".
 - **`plugin/`-directory scripts run at load.** If a plugin calls
   `vim.lsp.enable(...)` from `plugin/*.lua`, lazy-loading it on `ft` misses
   the buffer that triggered the load. Load such plugins eagerly.
-- **mason uninstall ≠ config removal.** Remove the package from the `ensure`
-  list first, otherwise it reinstalls on next start:
-  `require("mason-registry").get_package("x"):uninstall()`.
+- **System package remove ≠ config removal.** Remove the tool from
+  `lua/core/system_tools.lua` and the `ensure` list first, otherwise Neovim
+  auto-installs it again. AUR packages belong in `dot_config/packages/aur.txt`;
+  repo packages in `base.txt`. `twiggy-language-server` is installed globally
+  via npm because it has no pacman/AUR package.
 - **arborist.nvim owns tree-sitter parsers** (`~/.local/share/nvim/site/parser`)
   and keeps git clones in `~/.cache/nvim/arborist/repos` (hundreds of MB).
   Deleting the parsers makes it re-download; never call them "stale" without
   checking which plugin installs them.
-- **Disk**: `mason/packages` is usually the bulk; `blink.cmp/target` is a
-  cargo build cache (safe to delete, the compiled lib lives in `lib/`).
+- **Disk**: `~/.local/share/nvim/lazy` and `arborist` clones dominate now;
+  `blink.cmp/target` is a cargo build cache (safe to delete, the compiled lib
+  lives in `lib/`).
 
 ## Approval points
 
-Ask before: uninstalling mason packages, removing plugins, changing which
+Ask before: uninstalling system packages, removing plugins, changing which
 language server owns a filetype, or deleting anything under
 `~/.local/share/nvim` / `~/.cache/nvim`.
 

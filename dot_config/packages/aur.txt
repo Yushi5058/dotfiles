@@ -1,8 +1,13 @@
 binder_linux-dkms
 dotnet-runtime-9.0
-electron37-bin
 emmet-language-server
 eww-git
+google-java-format
+hex-bin
+java-debug
+jdtls
+lemminx-bin
+ltex-ls-plus-bin
 magnitude-desktop
 maplemono-ttf
 mongodb-bin

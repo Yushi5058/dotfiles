@@ -47,4 +47,13 @@ else
     bad "cheatsheet missing key sections"
 fi
 
+if grep -qF 'bindsym $mod+space exec hex dictation toggle' "$CFG" &&
+    grep -qF 'bindsym $mod+Escape exec hex dictation cancel' "$CFG" &&
+    grep -qF 'bindsym $mod+Shift+v exec hex paste-last' "$CFG" &&
+    grep -q 'Super+space' "$SHEET" && grep -q 'Super+Escape' "$SHEET" && grep -q 'Super+Shift+v' "$SHEET"; then
+    ok "Hex dictation bindings and cheatsheet present"
+else
+    bad "Hex dictation bindings missing from config or cheatsheet"
+fi
+
 finish

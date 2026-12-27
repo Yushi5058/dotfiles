@@ -22,7 +22,7 @@ btop
 btrfs-assistant
 btrfs-progs
 chezmoi
-clamav
+clang
 cliphist
 copyq
 croc
@@ -78,6 +78,8 @@ libsecret
 libtpms
 libva-intel-driver
 libvirt
+linux-firmware-intel
+linux-firmware-other
 localsend
 lua-language-server
 ly
@@ -88,7 +90,6 @@ marksman
 maven
 meld
 micro
-mongodb-compass
 mpv
 nano
 nano-syntax-highlighting
@@ -126,7 +127,7 @@ pv
 pyright
 python
 python-pip
-qemu-full
+qemu-desktop
 qt5-wayland
 qt5ct
 qt6-wayland
@@ -163,9 +164,7 @@ tmux
 tree-sitter-cli
 ttf-bitstream-vera
 ttf-dejavu
-ttf-jetbrains-mono-nerd
 ttf-liberation
-ttf-meslo-nerd
 ttf-opensans
 ttf-ubuntu-font-family
 typescript-language-server
