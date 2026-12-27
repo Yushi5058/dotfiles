@@ -1,57 +1,33 @@
 return {
 	{
-		"williamboman/mason.nvim",
-		dependencies = { "nvim-lua/plenary.nvim" },
-		config = function(_, opts)
-			require("mason").setup(opts)
-
-			-- Mason only manages packages it installs itself; system binaries
-			-- are invisible to it. Keep this list in sync with the servers
-			-- enabled in lsp.lua — missing ones install async on startup.
-			local ensure = {
-				"bash-language-server",
+		"neovim/nvim-lspconfig",
+		config = function()
+			-- System packages replace Mason: keep this list aligned with
+			-- core/system_tools.lua and vim.lsp.enable() below.
+			require("core.system_tools").ensure({
+				"bashls",
 				"clangd",
-				"css-lsp",
-				"emmet-language-server",
-				"eslint-lsp",
-				"google-java-format",
-				"html-lsp",
-				"java-debug-adapter",
-				"java-test",
+				"cssls",
+				"emmet_language_server",
+				"eslint",
+				"google_java_format",
+				"html",
+				"java_debug",
 				"jdtls",
-				"json-lsp",
+				"jsonls",
 				"lemminx",
-				"ltex-ls-plus",
-				"lua-language-server",
+				"ltex_ls_plus",
+				"lua_ls",
 				"marksman",
 				"phpactor",
 				"pyright",
 				"ruff",
 				"sqlls",
-				"tailwindcss-language-server",
-				"twiggy-language-server",
-				"typescript-language-server",
-				"vscode-spring-boot-tools",
-				"vue-language-server",
-			}
-
-			local registry_ok, registry = pcall(require, "mason-registry")
-			if not registry_ok then
-				return
-			end
-			for _, name in ipairs(ensure) do
-				local pkg = registry.get_package(name)
-				if pkg and not pkg:is_installed() then
-					vim.notify("Mason: installing " .. name, vim.log.levels.INFO)
-					pkg:install()
-				end
-			end
-		end,
-	},
-	{
-		"neovim/nvim-lspconfig",
-		dependencies = { "williamboman/mason.nvim" },
-		config = function()
+				"tailwindcss",
+				"ts_ls",
+				"twiggy_language_server",
+				"volar",
+			})
 			-- nvim 0.12 ships a builtin :lsp command, so nvim-lspconfig skips
 			-- registering :LspInfo — restore it as an alias.
 			if vim.fn.exists(":LspInfo") == 0 then
