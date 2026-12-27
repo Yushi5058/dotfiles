@@ -11,7 +11,8 @@
         "@yushi_61/opencode-discord-presence",
         "@slkiser/opencode-quota@6.3.0",
         "@vymalo/opencode-browser@0.20.3",
-        "@wakatime/opencode-wakatime@1.0.0"
+        "@wakatime/opencode-wakatime@1.0.0",
+        "opencode-waypoints"
     ],
     // OpenRouter attribution (used for app leaderboards) and per-provider routing.
     // Global privacy lives in openrouter.ai/settings/privacy; request-level
