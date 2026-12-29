@@ -96,7 +96,7 @@
   (button :class "updates-btn"
           :onclick "~/.local/bin/update-count --reset; foot -e paru -Syu"
     (label :class {update_count == "0" ? "updates idle" : "updates pending"}
-           :text "󰚰 ${update_count}"
+           :text " ${update_count}"
            :tooltip "${updates_tooltip}")))
 
 (defwidget workspaces []
@@ -111,9 +111,9 @@
     (updates)
     (label :text " ${network_signal}%" :tooltip "${network_tooltip}" :class "network")
     (label :text " ${cpu}%" :tooltip "${cpu_tooltip}" :class "cpu")
-    (label :text " ${memory}%" :tooltip "${memory_tooltip}" :class "memory")
+    (label :text " ${memory}%" :tooltip "${memory_tooltip}" :class "memory")
     (label :text " ${disk}%" :tooltip "${disk_tooltip}" :class "disk")
-    (label :text {volume == "muted" ? "" : " ${volume}%"} :tooltip "Volume: ${volume}%" :class "volume")
-    (label :text {bluetooth == "connected" ? " ${bluetooth_battery}%" : bluetooth == "on" ? "BT" : "󰂲"} :tooltip "${bluetooth_tooltip}" :class "bluetooth")
-    (label :text "󰃠 ${brightness}%" :class "brightness")
+    (label :text {volume == "muted" ? "" : " ${volume}%"} :tooltip "Volume: ${volume}%" :class "volume")
+    (label :text {bluetooth == "connected" ? " ${bluetooth_battery}%" : bluetooth == "on" ? "BT" : ""} :tooltip "${bluetooth_tooltip}" :class "bluetooth")
+    (label :text " ${brightness}%" :class "brightness")
     (label :text {battery_status == "Charging" ? " ${battery}%" : " ${battery}%"} :tooltip "Battery: ${battery}% | Time left: ${battery_time}" :class "battery")))
