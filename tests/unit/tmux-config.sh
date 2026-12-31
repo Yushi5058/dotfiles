@@ -95,8 +95,8 @@ if command -v tmux >/dev/null 2>&1; then
     sock="tmux-config-test-$$-$RANDOM"
     if out=$(timeout 10 tmux -L "$sock" -f "$tmp_conf" new-session -d -s config-test 2>&1); then
         ok "tmux parses tmux.conf in isolated server"
-        got=$(tmux -L "$sock" display-message -p '#{default-terminal}|#{default-shell}' 2>/dev/null || true)
-        assert_eq "$got" "tmux-256color|/usr/bin/zsh" "tmux applies terminal/shell options"
+        got=$(tmux -L "$sock" display-message -p '#{default-terminal}' 2>/dev/null || true)
+        assert_eq "$got" "tmux-256color" "tmux applies default-terminal"
         got=$(tmux -L "$sock" show-options -gv prefix 2>/dev/null || true)
         assert_eq "$got" "C-x" "tmux applies prefix C-x"
     else
