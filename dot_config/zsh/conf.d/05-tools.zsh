@@ -1,4 +1,12 @@
-# 05-tools.zsh — Tool integrations (fzf, zoxide, atuin, keychain)
+# 05-tools.zsh — Tool integrations (keychain, fzf, zoxide, atuin)
+
+# Keychain must initialize before atuin: atuin's init starts a background
+# subshell that leaves keychain unable to read /dev/tty, so pressing Enter at
+# its unlock prompt fails with "Error: [Errno 5] Input/output error" and the
+# SSH key is never added.
+if command -v keychain >/dev/null 2>&1 && [[ -r ~/.ssh/id_ed25519 ]]; then
+  eval "$(keychain add --eval ~/.ssh/id_ed25519)"
+fi
 
 # Shell integrations
 [[ -t 1 ]] && eval "$(fzf --zsh)"
@@ -7,9 +15,6 @@ eval "$(zoxide init --cmd cd zsh)"
 # Atuin
 [ -f "$HOME/.atuin/bin/env" ] && . "$HOME/.atuin/bin/env"
 eval "$(atuin init zsh)"
-
-# Keychain
-eval "$(keychain add --eval ~/.ssh/id_ed25519)"
 
 # GPG
 export GPG_TTY=$(tty)

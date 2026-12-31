@@ -1,7 +1,16 @@
 # .zshrc — Main entry point, sources conf.d/*
 
+# Open every interactive terminal inside tmux (attach to `main`, or create it).
+# Skip non-interactive shells, `zsh -ic ...` command runners, shells already
+# inside tmux (e.g. new panes/windows), and sessions without a usable tty.
+if [[ -o interactive && -z ${TMUX:-} && -z ${ZSH_EXECUTION_STRING:-} && -t 0 && -t 1 ]] &&
+    command -v tmux >/dev/null 2>&1; then
+  # If tmux cannot start, fall through to a normal shell instead of dying.
+  tmux new-session -A -s main && exit
+fi
+
 # Source all conf.d fragments in order
-for f in $ZDOTDIR/conf.d/*.zsh; do
+for f in "$ZDOTDIR"/conf.d/*.zsh; do
   [[ -r "$f" ]] && source "$f"
 done
 
